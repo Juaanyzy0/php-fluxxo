@@ -10,6 +10,7 @@ use App\Models\Servicio;
 use App\Models\Taquilla;
 use App\Models\Turno;
 use App\Models\UsuarioStaff;
+use App\Services\TurnoQueueService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +18,8 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    public function __construct(private readonly TurnoQueueService $queueService) {}
+
     public function index(): View|RedirectResponse
     {
         if (Auth::guard('staff')->check()) {
@@ -44,7 +47,7 @@ class DashboardController extends Controller
 
         if (Auth::guard('cliente')->check()) {
             /** @var Cliente $cliente */
-            $cliente = Auth::guard('cliente')->user();
+            $cliente = Auth::guard('cliente')->user()->fresh();
 
             return $this->renderClienteDashboard($cliente);
         }
@@ -68,11 +71,60 @@ class DashboardController extends Controller
 
     private function renderClienteDashboard(Cliente $cliente): View
     {
+        $estaPenalizado = $cliente->estado === 'penalizado'
+            || $cliente->puntaje_reputacion < TurnoQueueService::UMBRAL_PENALIZACION;
+
         $turnoActivo = Turno::with(['servicio.dependencia', 'taquilla', 'reglaPrioridad', 'confirmacionAsistencia'])
             ->where('cliente_id', $cliente->id)
-            ->whereIn('estado', ['reservado', 'confirmado', 'en_espera', 'llamado', 'en_atencion'])
+            ->whereIn('estado', TurnoQueueService::ESTADOS_ACTIVOS)
             ->latest('fecha_solicitud')
             ->first();
+
+        $metricasCola = $turnoActivo
+            ? $this->queueService->calcularPosicionYEspera($turnoActivo)
+            : ['posicion' => null, 'tiempo_estimado_min' => 0];
+
+        $ultimaNotificacion = $turnoActivo
+            ? $turnoActivo->notificaciones()->latest('fecha_envio')->latest('id')->first()
+            : null;
+
+        $fueDesplazado = $turnoActivo
+            ? $turnoActivo->notificaciones()->where('tipo', 'reajuste_cola')->exists()
+            : false;
+
+        $dependencias = Dependencia::with([
+            'servicios' => fn ($q) => $q->where('estado', 'activo')->orderBy('nombre'),
+            'servicios.reglasPrioridad' => fn ($q) => $q->where('reglas_prioridad.estado', 'activa')->orderBy('peso_prioridad'),
+        ])
+            ->where('estado', 'activa')
+            ->orderBy('nombre')
+            ->get();
+
+        $catalogoSedes = $dependencias->map(function (Dependencia $dependencia): array {
+            return [
+                'id' => $dependencia->id,
+                'nombre' => $dependencia->nombre,
+                'ubicacion' => $dependencia->ubicacion,
+                'servicios' => $dependencia->servicios->map(function (Servicio $servicio): array {
+                    return [
+                        'id' => $servicio->id,
+                        'nombre' => $servicio->nombre,
+                        'prefijo_turno' => $servicio->prefijo_turno,
+                        'duracion_min' => $servicio->duracion_min,
+                        'holgura_min' => $servicio->holgura_min,
+                        'reglas' => $servicio->reglasPrioridad->map(function (ReglaPrioridad $regla): array {
+                            return [
+                                'id' => $regla->id,
+                                'nombre' => $regla->nombre,
+                                'peso_prioridad' => $regla->peso_prioridad,
+                                'puntaje_calculado' => $regla->peso_prioridad * 10,
+                                'criterio' => $regla->criterio,
+                            ];
+                        })->values()->all(),
+                    ];
+                })->values()->all(),
+            ];
+        })->values()->all();
 
         $historialReciente = Turno::with(['servicio', 'taquilla'])
             ->where('cliente_id', $cliente->id)
@@ -83,7 +135,14 @@ class DashboardController extends Controller
 
         return view('dashboards.cliente', [
             'cliente' => $cliente,
+            'estaPenalizado' => $estaPenalizado,
             'turnoActivo' => $turnoActivo,
+            'metricasCola' => $metricasCola,
+            'estadoEtiqueta' => $turnoActivo ? $this->queueService->etiquetaEstado($turnoActivo->estado) : null,
+            'ultimaNotificacion' => $ultimaNotificacion,
+            'fueDesplazado' => $fueDesplazado,
+            'dependencias' => $dependencias,
+            'catalogoSedes' => $catalogoSedes,
             'historialReciente' => $historialReciente,
         ]);
     }
@@ -100,8 +159,10 @@ class DashboardController extends Controller
             ->whereDate('fecha_solicitud', today())
             ->count();
         $turnosActivos = Turno::whereHas('servicio.dependencia', fn ($q) => $q->where('organizacion_id', $organizacionId))
-            ->whereIn('estado', ['reservado', 'confirmado', 'en_espera', 'llamado', 'en_atencion'])
+            ->whereIn('estado', TurnoQueueService::ESTADOS_ACTIVOS)
             ->count();
+
+        $clientesPenalizados = $this->obtenerClientesPenalizados();
 
         return view('dashboards.admin', [
             'staff' => $staff,
@@ -114,6 +175,7 @@ class DashboardController extends Controller
                 'turnos_hoy' => $turnosHoy,
                 'turnos_activos' => $turnosActivos,
             ],
+            'clientesPenalizados' => $clientesPenalizados,
         ]);
     }
 
@@ -151,6 +213,8 @@ class DashboardController extends Controller
                 ->where('estado', 'finalizado')->count(),
         ];
 
+        $clientesPenalizados = $this->obtenerClientesPenalizados();
+
         return view('dashboards.moderador', [
             'staff' => $staff,
             'sedes' => $sedes,
@@ -158,6 +222,7 @@ class DashboardController extends Controller
             'reglasPrioridad' => $reglasPrioridad,
             'turnosRecientes' => $turnosRecientes,
             'resumenEstados' => $resumenEstados,
+            'clientesPenalizados' => $clientesPenalizados,
         ]);
     }
 
@@ -165,27 +230,86 @@ class DashboardController extends Controller
     {
         $taquilla = Taquilla::with('dependencia')
             ->where('usuario_staff_id', $staff->id)
+            ->where('estado', 'ocupada')
             ->first();
 
-        $turnoEnAtencion = Turno::with(['cliente', 'servicio', 'reglaPrioridad'])
+        $taquillasDisponiblesPorSede = Taquilla::with('dependencia')
+            ->where('estado', 'disponible')
+            ->whereHas('dependencia', fn ($q) => $q->where('organizacion_id', $staff->organizacion_id))
+            ->orderBy('dependencia_id')
+            ->orderBy('codigo')
+            ->get()
+            ->groupBy(fn (Taquilla $item): string => $item->dependencia?->nombre ?? 'Sede');
+
+        $turnoActual = Turno::with(['cliente', 'servicio.dependencia', 'taquilla', 'reglaPrioridad'])
             ->where('usuario_staff_id', $staff->id)
-            ->where('estado', 'en_atencion')
-            ->latest('fecha_inicio_atencion')
+            ->whereIn('estado', ['llamado', 'en_atencion'])
+            ->latest('fecha_llamado')
             ->first();
 
-        $turnosCola = Turno::with(['cliente', 'servicio.dependencia', 'taquilla', 'reglaPrioridad'])
-            ->whereIn('estado', ['en_espera', 'llamado'])
-            ->whereHas('servicio.dependencia', fn ($q) => $q->where('organizacion_id', $staff->organizacion_id))
-            ->orderByRaw("CASE estado WHEN 'llamado' THEN 0 ELSE 1 END")
-            ->orderByDesc('puntaje_prioridad')
-            ->orderBy('fecha_solicitud')
-            ->get();
+        $turnosCola = collect();
+        $serviciosSede = collect();
+        $catalogoServiciosWalkIn = [];
+
+        if ($taquilla) {
+            $turnosCola = Turno::with(['cliente', 'servicio', 'reglaPrioridad'])
+                ->withCount([
+                    'notificaciones as reajustes_count' => fn ($q) => $q->where('tipo', 'reajuste_cola'),
+                ])
+                ->where('estado', 'en_espera')
+                ->whereHas('servicio', fn ($q) => $q->where('dependencia_id', $taquilla->dependencia_id))
+                ->orderByDesc('puntaje_prioridad')
+                ->orderBy('fecha_solicitud')
+                ->orderBy('id')
+                ->get();
+
+            $serviciosSede = Servicio::with([
+                'reglasPrioridad' => fn ($q) => $q->where('reglas_prioridad.estado', 'activa')->orderBy('peso_prioridad'),
+            ])
+                ->where('dependencia_id', $taquilla->dependencia_id)
+                ->where('estado', 'activo')
+                ->orderBy('nombre')
+                ->get();
+
+            $catalogoServiciosWalkIn = $serviciosSede->map(function (Servicio $servicio): array {
+                return [
+                    'id' => $servicio->id,
+                    'nombre' => $servicio->nombre,
+                    'prefijo_turno' => $servicio->prefijo_turno,
+                    'reglas' => $servicio->reglasPrioridad->map(function (ReglaPrioridad $regla): array {
+                        return [
+                            'id' => $regla->id,
+                            'nombre' => $regla->nombre,
+                            'puntaje_calculado' => $regla->peso_prioridad * 10,
+                        ];
+                    })->values()->all(),
+                ];
+            })->values()->all();
+        }
+
+        $finalizadosHoy = Turno::where('usuario_staff_id', $staff->id)
+            ->where('estado', 'finalizado')
+            ->whereDate('fecha_fin_atencion', today())
+            ->count();
 
         return view('dashboards.operador', [
             'staff' => $staff,
             'taquilla' => $taquilla,
-            'turnoEnAtencion' => $turnoEnAtencion,
+            'taquillasDisponiblesPorSede' => $taquillasDisponiblesPorSede,
+            'turnoActual' => $turnoActual,
             'turnosCola' => $turnosCola,
+            'serviciosSede' => $serviciosSede,
+            'catalogoServiciosWalkIn' => $catalogoServiciosWalkIn,
+            'finalizadosHoy' => $finalizadosHoy,
         ]);
+    }
+
+    private function obtenerClientesPenalizados()
+    {
+        return Cliente::where('estado', 'penalizado')
+            ->orWhere('puntaje_reputacion', '<', TurnoQueueService::UMBRAL_PENALIZACION)
+            ->orderBy('puntaje_reputacion')
+            ->orderBy('nombre')
+            ->get();
     }
 }

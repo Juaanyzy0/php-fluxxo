@@ -100,5 +100,8 @@
                 @endforeach
             </div>
         </div>
+
+        {{-- Rehabilitación de Clientes Penalizados --}}
+        @include('dashboards.partials.clientes-penalizados', ['clientesPenalizados' => $clientesPenalizados])
     </div>
 @endsection
