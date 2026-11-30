@@ -26,15 +26,16 @@ Route::post('/staff/reenviar-otp', [AuthStaffController::class, 'resendOtp'])->n
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 Route::post('/logout', [DashboardController::class, 'logout'])->name('logout');
 
-// Módulo 1: Portal del Cliente (Turnos, Check-In, Cancelación y Polling en Tiempo Real)
+// Módulo 1: Portal del Cliente (Turnos, Check-In, Cancelación, Perfil y Polling)
 Route::middleware('auth:cliente')->group(function (): void {
     Route::post('/cliente/turnos', [TurnoClienteController::class, 'store'])->name('cliente.turnos.store');
     Route::post('/cliente/turnos/{turno}/checkin', [TurnoClienteController::class, 'checkin'])->name('cliente.turnos.checkin');
     Route::post('/cliente/turnos/{turno}/cancelar', [TurnoClienteController::class, 'cancelar'])->name('cliente.turnos.cancelar');
     Route::get('/cliente/turno-activo/estado', [TurnoClienteController::class, 'estadoActivo'])->name('cliente.turnos.estado');
+    Route::put('/cliente/perfil', [TurnoClienteController::class, 'actualizarPerfil'])->name('cliente.perfil.update');
 });
 
-// Módulo 2: Consola del Operador y Recepción Walk-In
+// Módulo 2: Consola del Operador, Recepción Walk-In y Validación QR/Token
 Route::middleware('role:Operador,Moderador,Administrador')->group(function (): void {
     Route::post('/operador/taquilla/asignar', [OperadorTurnoController::class, 'asignarTaquilla'])->name('operador.taquilla.asignar');
     Route::post('/operador/taquilla/liberar', [OperadorTurnoController::class, 'liberarTaquilla'])->name('operador.taquilla.liberar');
@@ -43,6 +44,7 @@ Route::middleware('role:Operador,Moderador,Administrador')->group(function (): v
     Route::post('/operador/turnos/{turno}/finalizar', [OperadorTurnoController::class, 'finalizarAtencion'])->name('operador.turnos.finalizar');
     Route::post('/operador/turnos/{turno}/ausente', [OperadorTurnoController::class, 'marcarAusente'])->name('operador.turnos.ausente');
     Route::post('/operador/turnos/walk-in', [OperadorTurnoController::class, 'registrarWalkIn'])->name('operador.turnos.walk-in');
+    Route::post('/operador/turnos/validar-checkin', [OperadorTurnoController::class, 'validarCheckin'])->name('operador.turnos.validar-checkin');
     Route::get('/operador/cola/estado', [OperadorTurnoController::class, 'estadoCola'])->name('operador.cola.estado');
 });
 

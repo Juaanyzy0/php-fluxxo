@@ -15,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class TurnoClienteController extends Controller
 {
@@ -116,6 +117,18 @@ class TurnoClienteController extends Controller
                     'fecha_solicitud' => $ahora,
                 ]);
 
+                $tokenCheckin = $this->queueService->generarTokenCheckin();
+
+                ConfirmacionAsistencia::create([
+                    'turno_id' => $turno->id,
+                    'confirmado' => false,
+                    'fecha_confirmacion' => null,
+                    'metodo_confirmacion' => 'pendiente',
+                    'token_checkin' => $tokenCheckin,
+                    'hora_checkin' => null,
+                    'observacion' => null,
+                ]);
+
                 Notificacion::create([
                     'turno_id' => $turno->id,
                     'tipo' => 'recordatorio_checkin',
@@ -173,14 +186,18 @@ class TurnoClienteController extends Controller
 
         try {
             DB::transaction(function () use ($turno, &$tokenGenerado, &$desplazados): void {
-                $turnoBloqueado = Turno::where('id', $turno->id)->lockForUpdate()->firstOrFail();
+                $turnoBloqueado = Turno::with('confirmacionAsistencia')
+                    ->where('id', $turno->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
                 if ($turnoBloqueado->estado !== 'reservado') {
                     throw new \DomainException('Este turno ya realizó Check-In o cambió de estado.');
                 }
 
                 $ahora = now();
-                $tokenGenerado = $this->queueService->generarTokenCheckin();
+                $tokenGenerado = $turnoBloqueado->confirmacionAsistencia?->token_checkin
+                    ?: $this->queueService->generarTokenCheckin();
 
                 ConfirmacionAsistencia::updateOrCreate(
                     ['turno_id' => $turnoBloqueado->id],
@@ -353,6 +370,14 @@ class TurnoClienteController extends Controller
             ->where('tipo', 'reajuste_cola')
             ->exists();
 
+        $esLlamadoOAtencion = in_array($turnoActivo->estado, ['llamado', 'en_atencion'], true);
+        $horaEstimadaAtencion = $esLlamadoOAtencion
+            ? '¡Ahora!'
+            : now()->addMinutes($metricas['tiempo_estimado_min'])->format('h:i A');
+        $horaSugeridaLlegada = $esLlamadoOAtencion
+            ? 'Acércate ahora'
+            : now()->addMinutes(max(0, $metricas['tiempo_estimado_min'] - 5))->format('h:i A');
+
         return response()->json([
             'activo' => true,
             'cliente' => [
@@ -366,13 +391,16 @@ class TurnoClienteController extends Controller
                 'estado' => $turnoActivo->estado,
                 'estado_label' => $this->queueService->etiquetaEstado($turnoActivo->estado),
                 'puntaje_prioridad' => $turnoActivo->puntaje_prioridad,
-                'regla_prioridad' => $turnoActivo->reglaPrioridad?->nombre ?? 'General',
+                'tipo_atencion' => $turnoActivo->reglaPrioridad?->nombre ?? 'General',
                 'servicio' => $turnoActivo->servicio?->nombre ?? 'Servicio',
-                'dependencia' => $turnoActivo->servicio?->dependencia?->nombre ?? '—',
+                'sede' => $turnoActivo->servicio?->dependencia?->nombre ?? '—',
                 'taquilla' => $turnoActivo->taquilla ? "{$turnoActivo->taquilla->nombre} ({$turnoActivo->taquilla->codigo})" : 'Por asignar',
                 'token_checkin' => $turnoActivo->confirmacionAsistencia?->token_checkin,
+                'qr_valor' => $turnoActivo->confirmacionAsistencia?->token_checkin ?: $turnoActivo->codigo_turno,
                 'posicion_cola' => $metricas['posicion'],
                 'tiempo_estimado_min' => $metricas['tiempo_estimado_min'],
+                'hora_estimada_atencion' => $horaEstimadaAtencion,
+                'hora_sugerida_llegada' => $horaSugeridaLlegada,
                 'fue_desplazado' => $fueDesplazado,
                 'puede_checkin' => $turnoActivo->estado === 'reservado',
                 'puede_cancelar' => in_array($turnoActivo->estado, ['reservado', 'en_espera'], true),
@@ -382,8 +410,42 @@ class TurnoClienteController extends Controller
                 'tipo' => $ultimaNotificacion->tipo,
                 'canal' => strtoupper($ultimaNotificacion->canal),
                 'mensaje' => $ultimaNotificacion->mensaje,
-                'fecha_envio' => $ultimaNotificacion->fecha_envio?->format('H:i:s'),
+                'fecha_envio' => $ultimaNotificacion->fecha_envio?->format('h:i A'),
             ] : null,
         ]);
+    }
+
+    /**
+     * Actualiza los datos personales del cliente autenticado desde la pestaña Mi Perfil.
+     */
+    public function actualizarPerfil(Request $request): RedirectResponse
+    {
+        /** @var Cliente $cliente */
+        $cliente = Auth::guard('cliente')->user()->fresh();
+
+        $validated = $request->validate([
+            'nombre' => ['required', 'string', 'max:150'],
+            'cedula' => ['required', 'string', 'max:30', Rule::unique('clientes', 'cedula')->ignore($cliente->id)],
+            'telefono' => ['required', 'string', 'max:20'],
+            'correo' => ['nullable', 'email', 'max:150'],
+        ], [
+            'nombre.required' => 'Ingresa tu nombre completo.',
+            'cedula.required' => 'Ingresa tu número de cédula.',
+            'cedula.unique' => 'Esa cédula ya está registrada en otra cuenta.',
+            'telefono.required' => 'Ingresa tu número de celular.',
+            'correo.email' => 'Ingresa un correo electrónico válido.',
+        ]);
+
+        $cliente->update([
+            'nombre' => trim($validated['nombre']),
+            'cedula' => trim($validated['cedula']),
+            'telefono' => trim($validated['telefono']),
+            'correo' => filled($validated['correo'] ?? null) ? trim($validated['correo']) : null,
+        ]);
+
+        return redirect()
+            ->route('dashboard')
+            ->with('success', 'Tus datos de perfil se actualizaron correctamente.')
+            ->with('active_tab', 'perfil');
     }
 }

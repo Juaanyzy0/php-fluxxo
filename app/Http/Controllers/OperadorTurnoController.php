@@ -552,6 +552,119 @@ class OperadorTurnoController extends Controller
     }
 
     /**
+     * Valida presencialmente un código de turno o token QR para pasar de reservado a en_espera.
+     */
+    public function validarCheckin(Request $request): RedirectResponse
+    {
+        /** @var UsuarioStaff $staff */
+        $staff = Auth::guard('staff')->user();
+
+        $validated = $request->validate([
+            'codigo_o_token' => ['required', 'string', 'max:100'],
+        ], [
+            'codigo_o_token.required' => 'Ingresa el código de turno o token QR del cliente.',
+        ]);
+
+        $taquilla = Taquilla::where('usuario_staff_id', $staff->id)
+            ->where('estado', 'ocupada')
+            ->first();
+
+        if (! $taquilla) {
+            return redirect()
+                ->route('dashboard')
+                ->with('error', 'Debes ocupar una taquilla antes de validar un Check-In.');
+        }
+
+        $busqueda = strtoupper(trim($validated['codigo_o_token']));
+        $turnoValidado = null;
+        $tokenConfirmado = null;
+
+        try {
+            DB::transaction(function () use ($staff, $taquilla, $busqueda, &$turnoValidado, &$tokenConfirmado): void {
+                $turno = Turno::with(['confirmacionAsistencia', 'cliente', 'servicio'])
+                    ->whereHas('servicio.dependencia', fn ($q) => $q->where('organizacion_id', $staff->organizacion_id))
+                    ->where(function ($query) use ($busqueda): void {
+                        $query->whereRaw('UPPER(codigo_turno) = ?', [$busqueda])
+                            ->orWhereHas('confirmacionAsistencia', fn ($q) => $q->whereRaw('UPPER(token_checkin) = ?', [$busqueda]));
+                    })
+                    ->orderByRaw("CASE WHEN estado IN ('reservado', 'confirmado') THEN 0 ELSE 1 END")
+                    ->latest('fecha_solicitud')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $turno) {
+                    throw new \DomainException("No se encontró ningún turno con el código o token «{$busqueda}».");
+                }
+
+                if ($turno->estado === 'en_espera') {
+                    throw new \DomainException("El turno {$turno->codigo_turno} ya completó su Check-In y se encuentra en fila de espera.");
+                }
+
+                if (! in_array($turno->estado, ['reservado', 'confirmado'], true)) {
+                    $motivo = match ($turno->estado) {
+                        'llamado', 'en_atencion' => 'ya está siendo atendido en taquilla',
+                        'finalizado' => 'ya fue atendido y finalizado',
+                        'cancelado' => 'fue cancelado previamente',
+                        'ausente' => 'fue marcado como ausente',
+                        default => "se encuentra en estado «{$turno->estado}»",
+                    };
+
+                    throw new \DomainException("El turno {$turno->codigo_turno} {$motivo} y no puede validar Check-In.");
+                }
+
+                $ahora = now();
+                $tokenConfirmado = $turno->confirmacionAsistencia?->token_checkin ?: $this->queueService->generarTokenCheckin();
+
+                ConfirmacionAsistencia::updateOrCreate(
+                    ['turno_id' => $turno->id],
+                    [
+                        'confirmado' => true,
+                        'fecha_confirmacion' => $ahora,
+                        'metodo_confirmacion' => 'qr_sede',
+                        'token_checkin' => $tokenConfirmado,
+                        'hora_checkin' => $ahora,
+                        'observacion' => "Check-In validado por QR/Token en {$taquilla->nombre} por {$staff->nombre}.",
+                    ]
+                );
+
+                $turno->estado = 'en_espera';
+                $turno->save();
+
+                $desplazados = $this->queueService->aplicarCompensacionAging($turno);
+
+                $metricas = $this->queueService->calcularPosicionYEspera($turno);
+                $turno->posicion_cola = $metricas['posicion'];
+                $turno->save();
+
+                RegistroHistorico::create([
+                    'turno_id' => $turno->id,
+                    'usuario_staff_id' => $staff->id,
+                    'fecha' => $ahora,
+                    'accion' => 'CHECKIN_QR_SEDE',
+                    'descripcion' => "Check-In validado en sede (QR/Token {$tokenConfirmado}) para {$turno->cliente?->nombre} (CC {$turno->cliente?->cedula}), turno {$turno->codigo_turno}. Compensados aging: {$desplazados}.",
+                    'resultado' => 'en_espera',
+                ]);
+
+                $turnoValidado = $turno;
+            });
+        } catch (\DomainException $exception) {
+            return redirect()
+                ->route('dashboard')
+                ->with('error', $exception->getMessage());
+        }
+
+        $nombreCiudadano = $turnoValidado->cliente?->nombre ?? 'Ciudadano';
+        $cedulaCiudadano = $turnoValidado->cliente?->cedula ?? '—';
+
+        return redirect()
+            ->route('dashboard')
+            ->with(
+                'success',
+                "Check-In confirmado para {$nombreCiudadano} (CC {$cedulaCiudadano}) — Turno {$turnoValidado->codigo_turno} (Token {$tokenConfirmado}). Ya ingresó a la fila de espera."
+            );
+    }
+
+    /**
      * Endpoint JSON para AJAX Polling de la cola de la sede del operador.
      */
     public function estadoCola(): JsonResponse
@@ -577,7 +690,7 @@ class OperadorTurnoController extends Controller
             ]);
         }
 
-        $turnosCola = Turno::with(['cliente', 'servicio', 'reglaPrioridad'])
+        $turnosCola = Turno::with(['cliente', 'servicio', 'reglaPrioridad', 'confirmacionAsistencia'])
             ->withCount([
                 'notificaciones as reajustes_count' => fn ($q) => $q->where('tipo', 'reajuste_cola'),
             ])
@@ -610,6 +723,9 @@ class OperadorTurnoController extends Controller
                 'finalizados_hoy' => $finalizadosHoy,
             ],
             'cola' => $turnosCola->values()->map(function (Turno $turno, int $index): array {
+                $referenciaEspera = $turno->confirmacionAsistencia?->hora_checkin ?? $turno->fecha_solicitud;
+                $esperaMin = $referenciaEspera ? (int) max(0, $referenciaEspera->diffInMinutes(now())) : 0;
+
                 return [
                     'posicion' => $index + 1,
                     'id' => $turno->id,
@@ -621,6 +737,7 @@ class OperadorTurnoController extends Controller
                     'puntaje_prioridad' => $turno->puntaje_prioridad,
                     'origen_solicitud' => $turno->origen_solicitud,
                     'hora_solicitud' => $turno->fecha_solicitud?->format('H:i'),
+                    'espera_min' => $esperaMin,
                     'reajustes_count' => (int) ($turno->reajustes_count ?? 0),
                 ];
             }),

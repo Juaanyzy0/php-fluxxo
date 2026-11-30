@@ -105,3 +105,7 @@
         @include('dashboards.partials.clientes-penalizados', ['clientesPenalizados' => $clientesPenalizados])
     </div>
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/modules/staff-admin.js') }}" defer></script>
+@endpush

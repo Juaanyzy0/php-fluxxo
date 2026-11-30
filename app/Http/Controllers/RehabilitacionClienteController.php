@@ -21,7 +21,9 @@ class RehabilitacionClienteController extends Controller
         $staff = Auth::guard('staff')->user();
 
         $validated = $request->validate([
-            'observacion' => ['nullable', 'string', 'max:500'],
+            'observacion' => ['required', 'string', 'max:500'],
+        ], [
+            'observacion.required' => 'Debes ingresar una observación para rehabilitar al cliente.',
         ]);
 
         $observacion = trim((string) ($validated['observacion'] ?? ''));

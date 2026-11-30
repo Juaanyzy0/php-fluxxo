@@ -18,10 +18,10 @@
                     </p>
                 </div>
 
-                <form method="POST" action="{{ route('staff.login.post') }}" class="space-y-4">
+                <form method="POST" action="{{ route('staff.login.post') }}" class="space-y-4" novalidate data-validate="true">
                     @csrf
 
-                    <div>
+                    <div data-field-group>
                         <label for="email" class="block text-sm font-medium text-[#111827] mb-1.5">
                             Correo Electrónico Institucional
                         </label>
@@ -31,6 +31,7 @@
                             type="email"
                             value="{{ old('email') }}"
                             required
+                            data-error-required="El correo electrónico es obligatorio"
                             autofocus
                             autocomplete="email"
                             placeholder="ejemplo@fluxxo.com"
@@ -38,7 +39,7 @@
                         >
                     </div>
 
-                    <div>
+                    <div data-field-group>
                         <label for="password" class="block text-sm font-medium text-[#111827] mb-1.5">
                             Contraseña
                         </label>
@@ -47,6 +48,7 @@
                             name="password"
                             type="password"
                             required
+                            data-error-required="La contraseña es obligatoria"
                             autocomplete="current-password"
                             placeholder="••••••••"
                             class="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-[#111827] placeholder-gray-400 focus:border-[#7C3AED] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/20"

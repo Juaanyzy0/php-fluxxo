@@ -20,9 +20,9 @@
                     </p>
                 </div>
 
-                <form id="otp-staff-form" method="POST" action="{{ route('staff.verificar-otp.post') }}" class="space-y-6">
+                <form id="otp-staff-form" data-otp-form method="POST" action="{{ route('staff.verificar-otp.post') }}" class="space-y-6" novalidate>
                     @csrf
-                    <input type="hidden" name="codigo" id="otp-staff-hidden" value="">
+                    <input type="hidden" name="codigo" id="otp-staff-hidden" data-otp-hidden value="">
 
                     <div class="flex items-center justify-center gap-2 sm:gap-3" data-otp-group>
                         @for ($i = 0; $i < 6; $i++)
@@ -30,7 +30,6 @@
                                 type="text"
                                 inputmode="numeric"
                                 maxlength="1"
-                                pattern="[0-9]"
                                 autocomplete="{{ $i === 0 ? 'one-time-code' : 'off' }}"
                                 aria-label="Dígito {{ $i + 1 }}"
                                 data-otp-digit
@@ -68,72 +67,5 @@
 @endsection
 
 @push('scripts')
-<script>
-    (function () {
-        const inputs = Array.from(document.querySelectorAll('[data-otp-digit]'));
-        const hiddenInput = document.getElementById('otp-staff-hidden');
-        const form = document.getElementById('otp-staff-form');
-
-        if (!inputs.length || !hiddenInput || !form) return;
-
-        const syncHidden = () => {
-            hiddenInput.value = inputs.map((el) => el.value).join('');
-        };
-
-        inputs[0].focus();
-
-        inputs.forEach((input, idx) => {
-            input.addEventListener('input', (event) => {
-                const digits = event.target.value.replace(/\D/g, '');
-                if (!digits) {
-                    event.target.value = '';
-                    syncHidden();
-                    return;
-                }
-
-                if (digits.length > 1) {
-                    digits.slice(0, 6 - idx).split('').forEach((char, offset) => {
-                        if (inputs[idx + offset]) {
-                            inputs[idx + offset].value = char;
-                        }
-                    });
-                    const nextIndex = Math.min(idx + digits.length, inputs.length - 1);
-                    inputs[nextIndex].focus();
-                } else {
-                    event.target.value = digits;
-                    if (idx < inputs.length - 1) {
-                        inputs[idx + 1].focus();
-                    }
-                }
-                syncHidden();
-            });
-
-            input.addEventListener('keydown', (event) => {
-                if (event.key === 'Backspace' && !input.value && idx > 0) {
-                    inputs[idx - 1].value = '';
-                    inputs[idx - 1].focus();
-                    syncHidden();
-                } else if (event.key === 'ArrowLeft' && idx > 0) {
-                    inputs[idx - 1].focus();
-                } else if (event.key === 'ArrowRight' && idx < inputs.length - 1) {
-                    inputs[idx + 1].focus();
-                }
-            });
-
-            input.addEventListener('paste', (event) => {
-                const pasted = (event.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
-                if (!pasted) return;
-                event.preventDefault();
-                pasted.slice(0, 6).split('').forEach((char, i) => {
-                    if (inputs[i]) inputs[i].value = char;
-                });
-                const focusIndex = Math.min(pasted.length, inputs.length - 1);
-                inputs[focusIndex].focus();
-                syncHidden();
-            });
-        });
-
-        form.addEventListener('submit', syncHidden);
-    })();
-</script>
+    <script src="{{ asset('js/modules/auth-otp.js') }}" defer></script>
 @endpush
