@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthClienteController;
 use App\Http\Controllers\AuthStaffController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Estructura\OrganizacionController;
 use App\Http\Controllers\OperadorTurnoController;
 use App\Http\Controllers\RehabilitacionClienteController;
 use App\Http\Controllers\TurnoClienteController;
@@ -52,3 +53,12 @@ Route::middleware('role:Operador,Moderador,Administrador')->group(function (): v
 Route::middleware('role:Moderador,Administrador')->group(function (): void {
     Route::post('/staff/clientes/{cliente}/rehabilitar', [RehabilitacionClienteController::class, 'rehabilitar'])->name('staff.clientes.rehabilitar');
 });
+
+// Módulo 2.3: Estructura Organizacional (Solo Administrador)
+Route::middleware('role:Administrador')
+    ->prefix('estructura')
+    ->name('estructura.')
+    ->group(function (): void {
+        Route::get('/organizacion', [OrganizacionController::class, 'edit'])->name('organizacion.edit');
+        Route::put('/organizacion', [OrganizacionController::class, 'update'])->name('organizacion.update');
+    });
