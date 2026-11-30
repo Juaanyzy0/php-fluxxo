@@ -18,19 +18,18 @@
                     </p>
                 </div>
 
-                <form method="POST" action="{{ route('cliente.solicitar-otp') }}" class="space-y-4">
+                <form method="POST" action="{{ route('cliente.solicitar-otp') }}" class="space-y-4" novalidate data-validate="true">
                     @csrf
 
-                    <div>
+                    <div data-field-group>
                         <label for="cedula" class="block text-sm font-medium text-[#111827] mb-1.5">
-                            Cédula / Documento
+                            Cédula
                         </label>
                         <input
                             id="cedula"
                             name="cedula"
                             type="text"
                             inputmode="numeric"
-                            pattern="[0-9]*"
                             value="{{ old('cedula') }}"
                             required
                             autocomplete="off"
@@ -39,7 +38,7 @@
                         >
                     </div>
 
-                    <div>
+                    <div data-field-group>
                         <label for="nombre" class="block text-sm font-medium text-[#111827] mb-1.5">
                             Nombres y Apellidos
                         </label>
@@ -49,23 +48,22 @@
                             type="text"
                             value="{{ old('nombre') }}"
                             required
+                            data-error-required="El nombre completo es obligatorio"
                             autocomplete="name"
                             placeholder="Ej. María Fernanda Rojas"
                             class="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-[#111827] placeholder-gray-400 focus:border-[#10B981] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20"
                         >
                     </div>
 
-                    <div>
+                    <div data-field-group>
                         <label for="telefono" class="block text-sm font-medium text-[#111827] mb-1.5">
-                            Número de Celular (10 dígitos)
+                            Celular
                         </label>
                         <input
                             id="telefono"
                             name="telefono"
                             type="tel"
                             inputmode="numeric"
-                            maxlength="10"
-                            pattern="[0-9]{10}"
                             value="{{ old('telefono') }}"
                             required
                             autocomplete="tel"

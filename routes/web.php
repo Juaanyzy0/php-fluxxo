@@ -3,6 +3,9 @@
 use App\Http\Controllers\AuthClienteController;
 use App\Http\Controllers\AuthStaffController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\OperadorTurnoController;
+use App\Http\Controllers\RehabilitacionClienteController;
+use App\Http\Controllers\TurnoClienteController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ReglaPrioridadController;
 use App\Http\Controllers\HorarioAtencionController;
@@ -25,6 +28,7 @@ Route::post('/staff/reenviar-otp', [AuthStaffController::class, 'resendOtp'])->n
 // Dashboard Único Dinámico por Rol y Logout Unificado
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 Route::post('/logout', [DashboardController::class, 'logout'])->name('logout');
+
 
 
 Route::middleware('role:Administrador,Moderador')->prefix('servicios')->name('servicios.')->group(function () {
@@ -62,3 +66,30 @@ Route::middleware('role:Administrador,Moderador')->prefix('servicios')->name('se
         Route::get('/{regla}/editar', [ReglaPrioridadController::class, 'edit'])->name('edit');
         Route::put('/{regla}', [ReglaPrioridadController::class, 'update'])->name('update');
     });
+
+// Módulo 1: Portal del Cliente (Turnos, Check-In, Cancelación, Perfil y Polling)
+Route::middleware('auth:cliente')->group(function (): void {
+    Route::post('/cliente/turnos', [TurnoClienteController::class, 'store'])->name('cliente.turnos.store');
+    Route::post('/cliente/turnos/{turno}/checkin', [TurnoClienteController::class, 'checkin'])->name('cliente.turnos.checkin');
+    Route::post('/cliente/turnos/{turno}/cancelar', [TurnoClienteController::class, 'cancelar'])->name('cliente.turnos.cancelar');
+    Route::get('/cliente/turno-activo/estado', [TurnoClienteController::class, 'estadoActivo'])->name('cliente.turnos.estado');
+    Route::put('/cliente/perfil', [TurnoClienteController::class, 'actualizarPerfil'])->name('cliente.perfil.update');
+});
+
+// Módulo 2: Consola del Operador, Recepción Walk-In y Validación QR/Token
+Route::middleware('role:Operador,Moderador,Administrador')->group(function (): void {
+    Route::post('/operador/taquilla/asignar', [OperadorTurnoController::class, 'asignarTaquilla'])->name('operador.taquilla.asignar');
+    Route::post('/operador/taquilla/liberar', [OperadorTurnoController::class, 'liberarTaquilla'])->name('operador.taquilla.liberar');
+    Route::post('/operador/turnos/llamar-siguiente', [OperadorTurnoController::class, 'llamarSiguiente'])->name('operador.turnos.llamar-siguiente');
+    Route::post('/operador/turnos/{turno}/iniciar', [OperadorTurnoController::class, 'iniciarAtencion'])->name('operador.turnos.iniciar');
+    Route::post('/operador/turnos/{turno}/finalizar', [OperadorTurnoController::class, 'finalizarAtencion'])->name('operador.turnos.finalizar');
+    Route::post('/operador/turnos/{turno}/ausente', [OperadorTurnoController::class, 'marcarAusente'])->name('operador.turnos.ausente');
+    Route::post('/operador/turnos/walk-in', [OperadorTurnoController::class, 'registrarWalkIn'])->name('operador.turnos.walk-in');
+    Route::post('/operador/turnos/validar-checkin', [OperadorTurnoController::class, 'validarCheckin'])->name('operador.turnos.validar-checkin');
+    Route::get('/operador/cola/estado', [OperadorTurnoController::class, 'estadoCola'])->name('operador.cola.estado');
+});
+
+// Módulo 3: Rehabilitación de Clientes Penalizados (Moderador y Administrador)
+Route::middleware('role:Moderador,Administrador')->group(function (): void {
+    Route::post('/staff/clientes/{cliente}/rehabilitar', [RehabilitacionClienteController::class, 'rehabilitar'])->name('staff.clientes.rehabilitar');
+});

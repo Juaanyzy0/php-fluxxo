@@ -4,32 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'FLUXXO — Gestión Inteligente de Turnos')</title>
+    <title>@yield('title', 'Fluxxo — Gestión de Turnos')</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
-                    },
-                    colors: {
-                        fluxxo: {
-                            emerald: '#10B981',
-                            purple: '#7C3AED',
-                            dark: '#111827',
-                            surface: '#F9FAFB',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <script src="{{ asset('js/core/tailwind-config.js') }}"></script>
 </head>
 <body class="min-h-screen bg-[#F9FAFB] text-[#111827] font-sans antialiased flex flex-col">
     @php
@@ -41,52 +23,64 @@
     @endphp
 
     <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            <a href="{{ ($staffAuth || $clienteAuth) ? route('dashboard') : route('cliente.login') }}" class="flex items-center gap-3 group">
-                <svg class="w-9 h-9 shrink-0" viewBox="0 0 200 200" role="img" aria-label="Fluxxo logo">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <a href="{{ ($staffAuth || $clienteAuth) ? route('dashboard') : route('cliente.login') }}" class="flex items-center gap-2.5 group shrink-0">
+                <svg class="w-8 h-8 sm:w-9 sm:h-9 shrink-0" viewBox="0 0 200 200" role="img" aria-label="Fluxxo logo">
                     <path fill="#111827" fill-rule="evenodd" d="M36 36H164V164H124V84Q124 76 116 76H84Q76 76 76 84V164H36Z"/>
                     <rect x="12" y="108" width="176" height="20" fill="#10B981"/>
                     <rect x="168" y="108" width="20" height="20" fill="#7C3AED"/>
                 </svg>
                 <div class="leading-tight">
-                    <span class="block text-lg font-bold tracking-wider text-[#111827]">FLUXXO</span>
-                    <span class="block text-[11px] font-medium text-gray-500">Sistema Inteligente de Turnos</span>
+                    <span class="block text-base sm:text-lg font-bold tracking-wider text-[#111827]">FLUXXO</span>
+                    <span class="hidden sm:block text-[11px] font-medium text-gray-500">Gestión de Turnos</span>
                 </div>
             </a>
 
             @if ($staffAuth)
-                <div class="flex items-center gap-3 sm:gap-4">
-                    <div class="text-right hidden sm:block">
-                        <p class="text-sm font-semibold text-[#111827] leading-tight">{{ $staffAuth->nombre }}</p>
-                        <span class="inline-flex items-center px-2.5 py-0.5 mt-0.5 rounded-full text-xs font-medium bg-[#7C3AED]/10 text-[#7C3AED]">
-                            {{ $staffAuth->rol?->nombre ?? 'Staff' }}
+                <div class="flex items-center gap-2.5 sm:gap-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#7C3AED]/10 text-[#7C3AED] font-bold text-xs shrink-0">
+                            {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($staffAuth->nombre, 0, 1)) }}
                         </span>
+                        <div class="hidden sm:block leading-tight">
+                            <p class="text-sm font-semibold text-[#111827]">{{ $staffAuth->nombre }}</p>
+                            <span class="inline-flex items-center px-2 py-0.5 mt-0.5 rounded-full text-[11px] font-medium bg-[#7C3AED]/10 text-[#7C3AED]">
+                                {{ $staffAuth->rol?->nombre ?? 'Personal' }}
+                            </span>
+                        </div>
                     </div>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button
                             type="submit"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-200 transition-colors"
+                            class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-200 transition-colors"
                         >
-                            Cerrar Sesión
+                            Cerrar sesión
                         </button>
                     </form>
                 </div>
             @elseif ($clienteAuth)
-                <div class="flex items-center gap-3 sm:gap-4">
-                    <div class="text-right hidden sm:block">
-                        <p class="text-sm font-semibold text-[#111827] leading-tight">{{ $clienteAuth->nombre }}</p>
-                        <span class="inline-flex items-center px-2.5 py-0.5 mt-0.5 rounded-full text-xs font-medium bg-[#10B981]/10 text-[#10B981]">
-                            Cliente
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button
+                        type="button"
+                        data-open-cliente-tab="perfil"
+                        class="inline-flex items-center gap-2 rounded-full bg-[#F9FAFB] hover:bg-gray-100 border border-gray-200 pl-1.5 pr-3 py-1 transition-colors max-w-[175px] sm:max-w-xs"
+                        title="Ver Mi Perfil"
+                    >
+                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#10B981]/15 text-[#10B981] shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.118a7.5 7.5 0 0115 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.5-1.632z"/>
+                            </svg>
                         </span>
-                    </div>
+                        <span class="text-xs sm:text-sm font-semibold text-[#111827] truncate">{{ $clienteAuth->nombre }}</span>
+                    </button>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button
                             type="submit"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-200 transition-colors"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-200 transition-colors shrink-0"
                         >
-                            Cerrar Sesión
+                            Salir
                         </button>
                     </form>
                 </div>
@@ -102,31 +96,31 @@
         </div>
     </header>
 
-    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {{-- Banners de alertas --}}
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 {{ $clienteAuth ? 'pb-24 md:pb-8' : '' }}">
+        {{-- Banners de alertas del servidor --}}
         @if (session('success'))
-            <div class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-medium text-emerald-900 shadow-sm flex items-start gap-3" role="alert">
+            <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-medium text-emerald-900 shadow-sm flex items-start gap-3" role="alert">
                 <span class="inline-block w-2.5 h-2.5 mt-1.5 rounded-full bg-[#10B981] shrink-0"></span>
                 <div class="flex-1">{{ session('success') }}</div>
             </div>
         @endif
 
         @if (session('error'))
-            <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-900 shadow-sm flex items-start gap-3" role="alert">
-                <span class="inline-block w-2.5 h-2.5 mt-1.5 rounded-full bg-red-500 shrink-0"></span>
+            <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-900 shadow-sm flex items-start gap-3" role="alert">
+                <span class="inline-block w-2.5 h-2.5 mt-1.5 rounded-full bg-[#EF4444] shrink-0"></span>
                 <div class="flex-1">{{ session('error') }}</div>
             </div>
         @endif
 
         @if (session('info'))
-            <div class="mb-6 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3.5 text-sm font-medium text-violet-900 shadow-sm flex items-start gap-3" role="status">
+            <div class="mb-5 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3.5 text-sm font-medium text-violet-900 shadow-sm flex items-start gap-3" role="status">
                 <span class="inline-block w-2.5 h-2.5 mt-1.5 rounded-full bg-[#7C3AED] shrink-0"></span>
                 <div class="flex-1">{{ session('info') }}</div>
             </div>
         @endif
 
         @if (isset($errors) && $errors->any())
-            <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-900 shadow-sm" role="alert">
+            <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-900 shadow-sm" role="alert">
                 <p class="font-semibold mb-1">Revisa los siguientes campos:</p>
                 <ul class="list-disc list-inside space-y-0.5 text-red-800">
                     @foreach ($errors->all() as $error)
@@ -139,13 +133,62 @@
         @yield('content')
     </main>
 
-    <footer class="border-t border-gray-200 bg-white mt-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
-            <span>&copy; {{ date('Y') }} FLUXXO &mdash; Gestión Inteligente de Turnos</span>
-            <span>Autenticación protegida por OTP y control de acceso por roles (RBAC)</span>
+    <footer class="border-t border-gray-200 bg-white mt-auto {{ $clienteAuth ? 'hidden md:block' : '' }}">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-xs text-gray-500">
+            &copy; {{ date('Y') }} Fluxxo
         </div>
     </footer>
 
+    {{-- Modal Global Reutilizable (controlado por public/js/core/modal.js) --}}
+    <div
+        id="fluxxo-global-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="fluxxo-modal-title"
+        aria-describedby="fluxxo-modal-message"
+    >
+        <div
+            id="fluxxo-modal-backdrop"
+            class="fixed inset-0 bg-gray-900/50 backdrop-blur-[2px] opacity-0 transition-opacity duration-200"
+        ></div>
+
+        <div
+            id="fluxxo-modal-card"
+            class="relative z-10 w-full max-w-md rounded-2xl bg-white border border-gray-200 shadow-2xl p-6 transform scale-95 opacity-0 transition-all duration-200"
+        >
+            <div class="flex items-start gap-4">
+                <div
+                    id="fluxxo-modal-icon"
+                    class="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
+                ></div>
+                <div class="flex-1 min-w-0">
+                    <h3 id="fluxxo-modal-title" class="text-base font-bold text-[#111827] leading-snug"></h3>
+                    <p id="fluxxo-modal-message" class="text-sm text-gray-600 mt-1.5 leading-relaxed"></p>
+                </div>
+            </div>
+
+            <div id="fluxxo-modal-actions" class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                <button
+                    type="button"
+                    id="fluxxo-modal-cancel"
+                    class="hidden inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white hover:bg-gray-50 px-4 py-2.5 text-sm font-semibold text-gray-700 transition-colors"
+                >
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    id="fluxxo-modal-ok"
+                    class="inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
+                >
+                    Entendido
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ asset('js/core/modal.js') }}" defer></script>
+    <script src="{{ asset('js/core/validation.js') }}" defer></script>
     @stack('scripts')
 </body>
 </html>
