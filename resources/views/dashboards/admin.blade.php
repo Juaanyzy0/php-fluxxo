@@ -75,9 +75,9 @@
                         ['titulo' => 'Organización y Licencia', 'desc' => 'Datos corporativos, logotipo y vigencia de licencia.'],
                         ['titulo' => 'Sedes y Dependencias', 'desc' => 'Administración de sucursales, códigos y ubicaciones.'],
                         ['titulo' => 'Taquillas y Asignación', 'desc' => 'Control de módulos y operadores asignados.'],
-                        ['titulo' => 'Servicios y Horarios', 'desc' => 'Prefijos de turno, duración y franjas de atención.'],
+                        ['titulo' => 'Servicios y Horarios', 'desc' => 'Prefijos de turno, duración y franjas de atención.', 'ruta' => 'servicios.index'],
                         ['titulo' => 'Personal Staff y RBAC', 'desc' => 'Gestión de usuarios internos, roles y estados.'],
-                        ['titulo' => 'Reglas de Prioridad', 'desc' => 'Pesos y criterios para ordenamiento de colas.'],
+                        ['titulo' => 'Reglas de Prioridad', 'desc' => 'Pesos y criterios para ordenamiento de colas.', 'ruta' => 'reglas-prioridad.index'],
                     ];
                 @endphp
 
@@ -88,13 +88,20 @@
                             <p class="text-xs text-gray-600 mt-1">{{ $modulo['desc'] }}</p>
                         </div>
                         <div class="mt-4">
-                            <button
-                                type="button"
-                                onclick="alert('Módulo {{ $modulo['titulo'] }} preparado para el siguiente sprint CRUD.')"
-                                class="text-xs font-semibold text-[#7C3AED] hover:text-violet-800 transition-colors"
-                            >
-                                Gestionar módulo &rarr;
-                            </button>
+                          @if (isset($modulo['ruta']))
+    <a href="{{ route($modulo['ruta']) }}"
+       class="text-xs font-semibold text-[#7C3AED] hover:text-violet-800 transition-colors">
+        Gestionar módulo &rarr;
+    </a>
+@else
+    <button
+        type="button"
+        onclick="alert('Módulo {{ $modulo['titulo'] }} preparado para el siguiente sprint CRUD.')"
+        class="text-xs font-semibold text-[#7C3AED] hover:text-violet-800 transition-colors"
+    >
+        Gestionar módulo &rarr;
+    </button>
+@endif
                         </div>
                     </div>
                 @endforeach
