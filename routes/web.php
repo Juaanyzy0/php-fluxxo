@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ReglaPrioridadController;
 use App\Http\Controllers\HorarioAtencionController;
 use App\Http\Controllers\ServicioController;
+use App\Http\Controllers\ReglaPrioridadController;
+use App\Http\Controllers\HorarioAtencionController;
+use App\Http\Controllers\ServicioController;
 
 // Flujo Cliente Final (Registro automático + OTP SMS simulado)
 Route::get('/', [AuthClienteController::class, 'showLogin'])->name('cliente.login');
@@ -102,4 +105,41 @@ Route::middleware('role:Administrador')
     ->group(function (): void {
         Route::get('/organizacion', [OrganizacionController::class, 'edit'])->name('organizacion.edit');
         Route::put('/organizacion', [OrganizacionController::class, 'update'])->name('organizacion.update');
+    });
+
+
+Route::middleware('role:Administrador,Moderador')->prefix('servicios')->name('servicios.')->group(function () {
+        Route::get('/', [ServicioController::class, 'index'])->name('index');
+        Route::get('/crear', [ServicioController::class, 'create'])->name('create');
+        Route::post('/', [ServicioController::class, 'store'])->name('store');
+        Route::get('/{servicio}/editar', [ServicioController::class, 'edit'])->name('edit');
+        Route::put('/{servicio}', [ServicioController::class, 'update'])->name('update');
+        Route::patch('/{servicio}/estado', [ServicioController::class, 'updateEstado'])->name('estado');
+    });
+
+
+    Route::middleware('role:Administrador,Moderador')
+    ->prefix('servicios/{servicio}/horarios')
+    ->name('horarios.')
+    ->whereNumber(['servicio', 'horario'])
+    ->group(function () {
+        Route::get('/', [HorarioAtencionController::class, 'index'])->name('index');
+        Route::get('/crear', [HorarioAtencionController::class, 'create'])->name('create');
+        Route::post('/', [HorarioAtencionController::class, 'store'])->name('store');
+        Route::get('/{horario}/editar', [HorarioAtencionController::class, 'edit'])->name('edit');
+        Route::put('/{horario}', [HorarioAtencionController::class, 'update'])->name('update');
+        Route::delete('/{horario}', [HorarioAtencionController::class, 'destroy'])->name('destroy');
+    });
+
+
+    Route::middleware('role:Administrador,Moderador')
+    ->prefix('reglas-prioridad')
+    ->name('reglas-prioridad.')
+    ->whereNumber('regla')
+    ->group(function () {
+        Route::get('/', [ReglaPrioridadController::class, 'index'])->name('index');
+        Route::get('/crear', [ReglaPrioridadController::class, 'create'])->name('create');
+        Route::post('/', [ReglaPrioridadController::class, 'store'])->name('store');
+        Route::get('/{regla}/editar', [ReglaPrioridadController::class, 'edit'])->name('edit');
+        Route::put('/{regla}', [ReglaPrioridadController::class, 'update'])->name('update');
     });
