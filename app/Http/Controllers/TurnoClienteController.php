@@ -50,13 +50,14 @@ class TurnoClienteController extends Controller
         $servicio = Servicio::where('id', $validated['servicio_id'])
             ->where('dependencia_id', $validated['dependencia_id'])
             ->where('estado', 'activo')
+            ->whereHas('dependencia', fn ($q) => $q->where('estado', 'activa'))
             ->first();
 
         if (! $servicio) {
             return redirect()
                 ->route('dashboard')
                 ->withInput()
-                ->with('error', 'El servicio seleccionado no pertenece a la sede elegida o no está activo.');
+                ->with('error', 'El servicio seleccionado no pertenece a una sede activa o no está disponible.');
         }
 
         $regla = null;
