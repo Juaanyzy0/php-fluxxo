@@ -14,6 +14,7 @@
         dependencia_id: 'Selecciona una sede',
         servicio_id: 'Selecciona un servicio',
         regla_prioridad_id: 'Selecciona un tipo de atención',
+        horario_atencion_id: 'Selecciona un horario disponible',
         horario_franja: 'Selecciona un horario disponible',
         codigo_o_token: 'Ingresa el código de turno o token QR',
         observacion: 'La observación es obligatoria',
