@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthClienteController;
 use App\Http\Controllers\AuthStaffController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Estructura\DependenciaController;
 use App\Http\Controllers\Estructura\OrganizacionController;
 use App\Http\Controllers\OperadorTurnoController;
 use App\Http\Controllers\RehabilitacionClienteController;
@@ -102,4 +103,11 @@ Route::middleware('role:Administrador')
     ->group(function (): void {
         Route::get('/organizacion', [OrganizacionController::class, 'edit'])->name('organizacion.edit');
         Route::put('/organizacion', [OrganizacionController::class, 'update'])->name('organizacion.update');
+
+        Route::get('/dependencias', [DependenciaController::class, 'index'])->name('dependencias.index');
+        Route::get('/dependencias/crear', [DependenciaController::class, 'create'])->name('dependencias.create');
+        Route::post('/dependencias', [DependenciaController::class, 'store'])->name('dependencias.store');
+        Route::get('/dependencias/{dependencia}/editar', [DependenciaController::class, 'edit'])->name('dependencias.edit');
+        Route::put('/dependencias/{dependencia}', [DependenciaController::class, 'update'])->name('dependencias.update');
+        Route::patch('/dependencias/{dependencia}/estado', [DependenciaController::class, 'cambiarEstado'])->name('dependencias.estado');
     });
