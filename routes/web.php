@@ -8,6 +8,9 @@ use App\Http\Controllers\OperadorTurnoController;
 use App\Http\Controllers\RehabilitacionClienteController;
 use App\Http\Controllers\TurnoClienteController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ReglaPrioridadController;
+use App\Http\Controllers\HorarioAtencionController;
+use App\Http\Controllers\ServicioController;
 
 // Flujo Cliente Final (Registro automático + OTP SMS simulado)
 Route::get('/', [AuthClienteController::class, 'showLogin'])->name('cliente.login');
@@ -26,6 +29,44 @@ Route::post('/staff/reenviar-otp', [AuthStaffController::class, 'resendOtp'])->n
 // Dashboard Único Dinámico por Rol y Logout Unificado
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 Route::post('/logout', [DashboardController::class, 'logout'])->name('logout');
+
+
+
+Route::middleware('role:Administrador,Moderador')->prefix('servicios')->name('servicios.')->group(function () {
+        Route::get('/', [ServicioController::class, 'index'])->name('index');
+        Route::get('/crear', [ServicioController::class, 'create'])->name('create');
+        Route::post('/', [ServicioController::class, 'store'])->name('store');
+        Route::get('/{servicio}/editar', [ServicioController::class, 'edit'])->name('edit');
+        Route::put('/{servicio}', [ServicioController::class, 'update'])->name('update');
+        Route::patch('/{servicio}/estado', [ServicioController::class, 'updateEstado'])->name('estado');
+    });
+
+
+    Route::middleware('role:Administrador,Moderador')
+    ->prefix('servicios/{servicio}/horarios')
+    ->name('horarios.')
+    ->whereNumber(['servicio', 'horario'])
+    ->group(function () {
+        Route::get('/', [HorarioAtencionController::class, 'index'])->name('index');
+        Route::get('/crear', [HorarioAtencionController::class, 'create'])->name('create');
+        Route::post('/', [HorarioAtencionController::class, 'store'])->name('store');
+        Route::get('/{horario}/editar', [HorarioAtencionController::class, 'edit'])->name('edit');
+        Route::put('/{horario}', [HorarioAtencionController::class, 'update'])->name('update');
+        Route::delete('/{horario}', [HorarioAtencionController::class, 'destroy'])->name('destroy');
+    });
+
+
+    Route::middleware('role:Administrador,Moderador')
+    ->prefix('reglas-prioridad')
+    ->name('reglas-prioridad.')
+    ->whereNumber('regla')
+    ->group(function () {
+        Route::get('/', [ReglaPrioridadController::class, 'index'])->name('index');
+        Route::get('/crear', [ReglaPrioridadController::class, 'create'])->name('create');
+        Route::post('/', [ReglaPrioridadController::class, 'store'])->name('store');
+        Route::get('/{regla}/editar', [ReglaPrioridadController::class, 'edit'])->name('edit');
+        Route::put('/{regla}', [ReglaPrioridadController::class, 'update'])->name('update');
+    });
 
 // Módulo 1: Portal del Cliente (Turnos, Check-In, Cancelación, Perfil y Polling)
 Route::middleware('auth:cliente')->group(function (): void {
