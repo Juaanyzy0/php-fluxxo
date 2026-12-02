@@ -15,6 +15,7 @@
         data-has-active-turno="{{ $turnoActivo ? '1' : '0' }}"
         data-turno-estado="{{ $turnoActivo?->estado ?? '' }}"
         data-poll-url="{{ route('cliente.turnos.estado') }}"
+        data-horarios-url-template="{{ route('cliente.servicios.horarios-disponibles', ['servicio' => '__SERVICIO_ID__']) }}"
         data-last-sms-id="{{ $ultimaNotificacion?->id ?? '' }}"
         class="max-w-3xl mx-auto space-y-6"
     >
@@ -577,13 +578,31 @@
                             </label>
                             <input
                                 type="hidden"
-                                id="reserva_horario_franja"
-                                name="horario_franja"
+                                id="reserva_horario_atencion_id"
+                                name="horario_atencion_id"
                                 value=""
                                 required
                                 data-validate-hidden
                                 data-error-required="Selecciona un horario disponible para continuar"
                             >
+
+                            {{-- Indicador de carga --}}
+                            <div
+                                id="reserva-horarios-loading"
+                                class="hidden rounded-xl border border-gray-200 bg-[#F9FAFB] px-4 py-6 text-center"
+                            >
+                                <div class="inline-block w-5 h-5 border-2 border-[#10B981] border-t-transparent rounded-full animate-spin mb-2"></div>
+                                <p class="text-xs font-medium text-gray-600">Consultando horarios y cupos disponibles...</p>
+                            </div>
+
+                            {{-- Estado vacío o sin cupos vigentes --}}
+                            <div
+                                id="reserva-horarios-vacio"
+                                class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-900"
+                            >
+                                No hay horarios disponibles para este servicio en lo que resta del día.
+                            </div>
+
                             <div id="reserva-horarios-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
                         </div>
 
@@ -597,7 +616,9 @@
                             </button>
                             <button
                                 type="submit"
-                                class="sm:flex-1 inline-flex items-center justify-center rounded-xl bg-[#10B981] hover:bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors"
+                                id="btn-confirmar-reserva"
+                                disabled
+                                class="sm:flex-1 inline-flex items-center justify-center rounded-xl bg-[#10B981] hover:bg-emerald-600 disabled:bg-gray-300 disabled:cursor-not-allowed px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors"
                             >
                                 Confirmar Reserva
                             </button>

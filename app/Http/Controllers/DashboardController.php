@@ -76,13 +76,14 @@ class DashboardController extends Controller
 
         $turnoActivo = Turno::with(['servicio.dependencia', 'taquilla', 'reglaPrioridad', 'confirmacionAsistencia'])
             ->where('cliente_id', $cliente->id)
+            ->whereDate('fecha_solicitud', today())
             ->whereIn('estado', TurnoQueueService::ESTADOS_ACTIVOS)
             ->latest('fecha_solicitud')
             ->first();
 
         $metricasCola = $turnoActivo
             ? $this->queueService->calcularPosicionYEspera($turnoActivo)
-            : ['posicion' => null, 'tiempo_estimado_min' => 0];
+            : ['posicion' => null, 'tiempo_estimado_min' => 0, 'hora_estimada' => null, 'hora_llegada' => null];
 
         $ultimaNotificacion = $turnoActivo
             ? $turnoActivo->notificaciones()->latest('fecha_envio')->latest('id')->first()
@@ -95,7 +96,6 @@ class DashboardController extends Controller
         $dependencias = Dependencia::with([
             'servicios' => fn ($q) => $q->where('estado', 'activo')->orderBy('nombre'),
             'servicios.reglasPrioridad' => fn ($q) => $q->where('reglas_prioridad.estado', 'activa')->orderBy('peso_prioridad'),
-            'servicios.horariosAtencion' => fn ($q) => $q->where('estado', 'activo')->orderBy('hora_inicio'),
         ])
             ->where('estado', 'activa')
             ->orderBy('nombre')
@@ -104,54 +104,18 @@ class DashboardController extends Controller
         $diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
         $diaHoy = $diasSemana[now()->dayOfWeek];
 
-        $conteoEnEsperaPorServicio = Turno::where('estado', 'en_espera')
-            ->selectRaw('servicio_id, COUNT(*) as total')
-            ->groupBy('servicio_id')
-            ->pluck('total', 'servicio_id');
-
-        $catalogoSedes = $dependencias->map(function (Dependencia $dependencia) use ($diaHoy, $conteoEnEsperaPorServicio): array {
+        $catalogoSedes = $dependencias->map(function (Dependencia $dependencia): array {
             return [
                 'id' => $dependencia->id,
                 'nombre' => $dependencia->nombre,
                 'ubicacion' => $dependencia->ubicacion,
-                'servicios' => $dependencia->servicios->map(function (Servicio $servicio) use ($diaHoy, $conteoEnEsperaPorServicio): array {
-                    $enEsperaActual = (int) ($conteoEnEsperaPorServicio[$servicio->id] ?? 0);
-                    $esperaEstimadaMin = ($enEsperaActual + 1) * ($servicio->duracion_min + $servicio->holgura_min);
-                    $horaEstimada = now()->addMinutes($esperaEstimadaMin)->format('h:i A');
-
-                    $horariosHoy = $servicio->horariosAtencion
-                        ->filter(fn (HorarioAtencion $h) => mb_strtolower($h->dia_semana) === mb_strtolower($diaHoy))
-                        ->map(function (HorarioAtencion $h) use ($horaEstimada): array {
-                            $inicio = substr((string) $h->hora_inicio, 0, 5);
-                            $fin = substr((string) $h->hora_fin, 0, 5);
-
-                            return [
-                                'id' => (string) $h->id,
-                                'etiqueta' => "{$inicio} – {$fin}",
-                                'detalle' => "Cupos por franja: {$h->cupos_por_franja} · Estimado: {$horaEstimada}",
-                            ];
-                        })
-                        ->values()
-                        ->all();
-
-                    if ($horariosHoy === []) {
-                        $horariosHoy = [
-                            ['id' => 'std-1', 'etiqueta' => '08:00 – 10:00', 'detalle' => "Jornada mañana · Estimado: {$horaEstimada}"],
-                            ['id' => 'std-2', 'etiqueta' => '10:00 – 12:00', 'detalle' => "Media mañana · Estimado: {$horaEstimada}"],
-                            ['id' => 'std-3', 'etiqueta' => '14:00 – 16:00', 'detalle' => "Jornada tarde · Estimado: {$horaEstimada}"],
-                            ['id' => 'std-4', 'etiqueta' => '16:00 – 17:00', 'detalle' => "Última franja · Estimado: {$horaEstimada}"],
-                        ];
-                    }
-
+                'servicios' => $dependencia->servicios->map(function (Servicio $servicio): array {
                     return [
                         'id' => $servicio->id,
                         'nombre' => $servicio->nombre,
                         'prefijo_turno' => $servicio->prefijo_turno,
                         'duracion_min' => $servicio->duracion_min,
                         'holgura_min' => $servicio->holgura_min,
-                        'espera_estimada_min' => $esperaEstimadaMin,
-                        'hora_estimada_atencion' => $horaEstimada,
-                        'horarios_hoy' => $horariosHoy,
                         'reglas' => $servicio->reglasPrioridad->map(function (ReglaPrioridad $regla): array {
                             return [
                                 'id' => $regla->id,
@@ -173,13 +137,8 @@ class DashboardController extends Controller
             ->take(15)
             ->get();
 
-        $esLlamadoOAtencion = $turnoActivo && in_array($turnoActivo->estado, ['llamado', 'en_atencion'], true);
-        $horaEstimadaAtencion = $turnoActivo
-            ? ($esLlamadoOAtencion ? '¡Ahora!' : now()->addMinutes($metricasCola['tiempo_estimado_min'])->format('h:i A'))
-            : null;
-        $horaSugeridaLlegada = $turnoActivo
-            ? ($esLlamadoOAtencion ? 'Acércate ahora' : now()->addMinutes(max(0, $metricasCola['tiempo_estimado_min'] - 5))->format('h:i A'))
-            : null;
+        $horaEstimadaAtencion = $metricasCola['hora_estimada'];
+        $horaSugeridaLlegada = $metricasCola['hora_llegada'];
 
         $nivelConfiabilidad = match (true) {
             $estaPenalizado => [

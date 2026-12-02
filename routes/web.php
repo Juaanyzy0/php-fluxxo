@@ -71,6 +71,8 @@ Route::middleware('role:Administrador,Moderador')->prefix('servicios')->name('se
 
 // Módulo 1: Portal del Cliente (Turnos, Check-In, Cancelación, Perfil y Polling)
 Route::middleware('auth:cliente')->group(function (): void {
+    Route::get('/cliente/servicios/{servicio}/horarios-disponibles', [TurnoClienteController::class, 'horariosDisponibles'])
+        ->name('cliente.servicios.horarios-disponibles');
     Route::post('/cliente/turnos', [TurnoClienteController::class, 'store'])->name('cliente.turnos.store');
     Route::post('/cliente/turnos/{turno}/checkin', [TurnoClienteController::class, 'checkin'])->name('cliente.turnos.checkin');
     Route::post('/cliente/turnos/{turno}/cancelar', [TurnoClienteController::class, 'cancelar'])->name('cliente.turnos.cancelar');
