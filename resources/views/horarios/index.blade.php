@@ -54,10 +54,12 @@
 
                                 <form method="POST"
                                       action="{{ route('horarios.destroy', [$servicio, $horario]) }}"
-                                      onsubmit="return confirm('¿Eliminar esta franja de atención?')">
+                                      class="form-confirmar-eliminacion"
+                                      data-confirm-title="Eliminar horario"
+                                      data-confirm-message="¿Deseas eliminar esta franja de atención? Esta acción no se puede deshacer.">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="font-semibold text-red-700">Eliminar</button>
+                                    <button type="submit" class="font-semibold text-red-700 hover:text-red-800 transition-colors">Eliminar</button>
                                 </form>
                             </div>
                         </td>
@@ -73,3 +75,7 @@
         </table>
     </div>
 @endsection
+
+@pushOnce('scripts', 'staff-admin-js')
+    <script src="{{ asset('js/modules/staff-admin.js') }}" defer></script>
+@endPushOnce
