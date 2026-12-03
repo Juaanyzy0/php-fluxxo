@@ -5,6 +5,8 @@ use App\Http\Controllers\AuthStaffController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Estructura\DependenciaController;
 use App\Http\Controllers\Estructura\OrganizacionController;
+use App\Http\Controllers\Estructura\TaquillaController;
+use App\Http\Controllers\Estructura\UsuarioStaffController;
 use App\Http\Controllers\OperadorTurnoController;
 use App\Http\Controllers\RehabilitacionClienteController;
 use App\Http\Controllers\TurnoClienteController;
@@ -112,4 +114,18 @@ Route::middleware('role:Administrador')
         Route::get('/dependencias/{dependencia}/editar', [DependenciaController::class, 'edit'])->name('dependencias.edit');
         Route::put('/dependencias/{dependencia}', [DependenciaController::class, 'update'])->name('dependencias.update');
         Route::patch('/dependencias/{dependencia}/estado', [DependenciaController::class, 'cambiarEstado'])->name('dependencias.estado');
+
+        Route::get('/taquillas', [TaquillaController::class, 'index'])->name('taquillas.index');
+        Route::get('/taquillas/crear', [TaquillaController::class, 'create'])->name('taquillas.create');
+        Route::post('/taquillas', [TaquillaController::class, 'store'])->name('taquillas.store');
+        Route::get('/taquillas/{taquilla}/editar', [TaquillaController::class, 'edit'])->name('taquillas.edit');
+        Route::put('/taquillas/{taquilla}', [TaquillaController::class, 'update'])->name('taquillas.update');
+        Route::patch('/taquillas/{taquilla}/estado', [TaquillaController::class, 'cambiarEstado'])->name('taquillas.estado');
+
+        Route::get('/staff', [UsuarioStaffController::class, 'index'])->name('staff.index');
+        Route::get('/staff/crear', [UsuarioStaffController::class, 'create'])->name('staff.create');
+        Route::post('/staff', [UsuarioStaffController::class, 'store'])->name('staff.store');
+        Route::get('/staff/{usuarioStaff}/editar', [UsuarioStaffController::class, 'edit'])->whereNumber('usuarioStaff')->name('staff.edit');
+        Route::put('/staff/{usuarioStaff}', [UsuarioStaffController::class, 'update'])->whereNumber('usuarioStaff')->name('staff.update');
+        Route::patch('/staff/{usuarioStaff}/estado', [UsuarioStaffController::class, 'cambiarEstado'])->whereNumber('usuarioStaff')->name('staff.estado');
     });
