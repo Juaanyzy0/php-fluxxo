@@ -1,5 +1,5 @@
 {{-- Tabla de Rehabilitación de Clientes Penalizados (Moderador y Administrador) --}}
-<div class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+<div id="rehabilitacion-clientes" class="scroll-mt-20 bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
     <div class="px-6 py-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 class="text-base font-semibold text-[#111827]">Rehabilitación de Clientes Penalizados</h2>
