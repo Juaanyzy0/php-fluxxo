@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Fluxxo — Gestión de Turnos')</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -65,8 +66,12 @@
                     </button>
 
                     {{-- Logo visible en header móvil/tablet (en escritorio reside en el sidebar) --}}
-                    <a href="{{ route('dashboard') }}" class="lg:hidden flex items-center group shrink-0">
-                        <x-logo />
+                    <a href="{{ route('dashboard') }}" class="lg:hidden flex items-center gap-2.5 group shrink-0">
+                        <x-logo class="w-8 h-8 sm:w-9 sm:h-9 shrink-0" />
+                        <div class="leading-tight">
+                            <span class="block text-base sm:text-lg font-bold tracking-wider text-[#111827]">FLUXXO</span>
+                            <span class="hidden sm:block text-[11px] font-medium text-gray-500">Gestión de Turnos</span>
+                        </div>
                     </a>
 
                     <div class="hidden lg:flex items-center gap-2 min-w-0">
@@ -77,8 +82,12 @@
                     </div>
                 </div>
             @else
-                <a href="{{ ($staffAuth || $clienteAuth) ? route('dashboard') : route('cliente.login') }}" class="flex items-center group shrink-0">
-                    <x-logo />
+                <a href="{{ ($staffAuth || $clienteAuth) ? route('dashboard') : route('cliente.login') }}" class="flex items-center gap-2.5 group shrink-0">
+                    <x-logo class="w-8 h-8 sm:w-9 sm:h-9 shrink-0" />
+                    <div class="leading-tight">
+                        <span class="block text-base sm:text-lg font-bold tracking-wider text-[#111827]">FLUXXO</span>
+                        <span class="hidden sm:block text-[11px] font-medium text-gray-500">Gestión de Turnos</span>
+                    </div>
                 </a>
             @endif
 

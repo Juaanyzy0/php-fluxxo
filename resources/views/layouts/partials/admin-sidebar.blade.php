@@ -98,14 +98,18 @@
     <div data-sidebar-header class="h-16 px-4 border-b border-gray-800 flex items-center justify-between gap-2 shrink-0">
         <a
             href="{{ route('dashboard') }}"
-            class="flex items-center min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+            class="flex items-center gap-2.5 min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
             title="FLUXXO — Ir al inicio"
         >
-            <x-logo
-                variant="dark"
-                :hide-text-on-collapse="true"
-                :subtitle="$esAdmin ? 'Panel Admin' : 'Supervisión'"
-            />
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white p-1 shadow-sm shrink-0">
+                <x-logo class="w-7 h-7" />
+            </span>
+            <div class="leading-tight min-w-0" data-sidebar-label>
+                <span class="block text-base sm:text-lg font-bold tracking-wider truncate text-white">FLUXXO</span>
+                <span class="block text-[11px] font-medium truncate text-gray-400">
+                    {{ $esAdmin ? 'Panel Admin' : 'Supervisión' }}
+                </span>
+            </div>
         </a>
 
         <button
