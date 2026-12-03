@@ -9,6 +9,7 @@
 
             <div class="p-6 sm:p-8">
                 <div class="mb-6 text-center">
+                    <x-logo class="w-10 h-10 mx-auto mb-3" />
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#10B981]/10 text-[#10B981] mb-3">
                         Verificación por SMS
                     </span>

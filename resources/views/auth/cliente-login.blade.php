@@ -9,9 +9,12 @@
 
             <div class="p-6 sm:p-8">
                 <div class="mb-6">
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#10B981]/10 text-[#10B981] mb-3">
-                        Portal de Atención al Cliente
-                    </span>
+                    <div class="flex items-center gap-3 mb-4">
+                        <x-logo class="w-9 h-9 shrink-0" />
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#10B981]/10 text-[#10B981]">
+                            Portal de Atención al Cliente
+                        </span>
+                    </div>
                     <h1 class="text-2xl font-bold text-[#111827] tracking-tight">Solicita y gestiona tu turno</h1>
                     <p class="mt-1.5 text-sm text-gray-600">
                         Ingresa tus datos para recibir un código de verificación por SMS. Si es tu primera visita, crearemos tu perfil automáticamente.

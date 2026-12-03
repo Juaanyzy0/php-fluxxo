@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Fluxxo — Gestión de Turnos')</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,21 +21,75 @@
         if ($staffAuth) {
             $staffAuth->loadMissing('rol');
         }
+        $showAdminSidebar = $staffAuth && in_array($staffAuth->rol?->nombre, ['Administrador', 'Moderador'], true);
     @endphp
 
-    <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-            <a href="{{ ($staffAuth || $clienteAuth) ? route('dashboard') : route('cliente.login') }}" class="flex items-center gap-2.5 group shrink-0">
-                <svg class="w-8 h-8 sm:w-9 sm:h-9 shrink-0" viewBox="0 0 200 200" role="img" aria-label="Fluxxo logo">
-                    <path fill="#111827" fill-rule="evenodd" d="M36 36H164V164H124V84Q124 76 116 76H84Q76 76 76 84V164H36Z"/>
-                    <rect x="12" y="108" width="176" height="20" fill="#10B981"/>
-                    <rect x="168" y="108" width="20" height="20" fill="#7C3AED"/>
-                </svg>
-                <div class="leading-tight">
-                    <span class="block text-base sm:text-lg font-bold tracking-wider text-[#111827]">FLUXXO</span>
-                    <span class="hidden sm:block text-[11px] font-medium text-gray-500">Gestión de Turnos</span>
+    @if ($showAdminSidebar)
+        @include('layouts.partials.admin-sidebar', ['staffAuth' => $staffAuth])
+        <div
+            id="admin-shell-content"
+            class="flex-1 flex flex-col min-w-0 min-h-screen transition-[padding] duration-200 ease-out motion-reduce:transition-none lg:pl-64"
+        >
+    @endif
+
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-20">
+        <div class="{{ $showAdminSidebar ? 'w-full' : 'max-w-7xl mx-auto' }} px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            @if ($showAdminSidebar)
+                <div class="flex items-center gap-2.5 min-w-0">
+                    {{-- Botón Drawer Móvil / Tablet --}}
+                    <button
+                        type="button"
+                        id="admin-sidebar-open"
+                        aria-controls="admin-sidebar"
+                        aria-expanded="false"
+                        aria-label="Abrir menú de navegación"
+                        class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border border-gray-200 bg-white text-[#111827] hover:bg-gray-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] shrink-0"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+                        </svg>
+                    </button>
+
+                    {{-- Botón Colapsar / Expandir Escritorio --}}
+                    <button
+                        type="button"
+                        data-sidebar-collapse-trigger
+                        aria-controls="admin-sidebar"
+                        aria-expanded="true"
+                        aria-label="Alternar barra lateral"
+                        title="Colapsar o expandir barra lateral"
+                        class="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl border border-gray-200 bg-[#F9FAFB] text-gray-600 hover:text-[#111827] hover:border-[#7C3AED]/40 hover:bg-[#7C3AED]/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] shrink-0"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h10.5m-10.5 5.25h16.5"/>
+                        </svg>
+                    </button>
+
+                    {{-- Logo visible en header móvil/tablet (en escritorio reside en el sidebar) --}}
+                    <a href="{{ route('dashboard') }}" class="lg:hidden flex items-center gap-2.5 group shrink-0">
+                        <x-logo class="w-8 h-8 sm:w-9 sm:h-9 shrink-0" />
+                        <div class="leading-tight">
+                            <span class="block text-base sm:text-lg font-bold tracking-wider text-[#111827]">FLUXXO</span>
+                            <span class="hidden sm:block text-[11px] font-medium text-gray-500">Gestión de Turnos</span>
+                        </div>
+                    </a>
+
+                    <div class="hidden lg:flex items-center gap-2 min-w-0">
+                        <span class="inline-block w-2 h-2 rounded-full bg-[#10B981] shrink-0" aria-hidden="true"></span>
+                        <span class="text-sm font-semibold text-[#111827] truncate">
+                            {{ $staffAuth->rol?->nombre === 'Administrador' ? 'Administración FLUXXO' : 'Moderación FLUXXO' }}
+                        </span>
+                    </div>
                 </div>
-            </a>
+            @else
+                <a href="{{ ($staffAuth || $clienteAuth) ? route('dashboard') : route('cliente.login') }}" class="flex items-center gap-2.5 group shrink-0">
+                    <x-logo class="w-8 h-8 sm:w-9 sm:h-9 shrink-0" />
+                    <div class="leading-tight">
+                        <span class="block text-base sm:text-lg font-bold tracking-wider text-[#111827]">FLUXXO</span>
+                        <span class="hidden sm:block text-[11px] font-medium text-gray-500">Gestión de Turnos</span>
+                    </div>
+                </a>
+            @endif
 
             @if ($staffAuth)
                 <div class="flex items-center gap-2.5 sm:gap-4">
@@ -134,10 +189,14 @@
     </main>
 
     <footer class="border-t border-gray-200 bg-white mt-auto {{ $clienteAuth ? 'hidden md:block' : '' }}">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-xs text-gray-500">
+        <div class="{{ $showAdminSidebar ? 'w-full' : 'max-w-7xl mx-auto' }} px-4 sm:px-6 lg:px-8 py-4 text-center text-xs text-gray-500">
             &copy; {{ date('Y') }} Fluxxo
         </div>
     </footer>
+
+    @if ($showAdminSidebar)
+        </div>
+    @endif
 
     {{-- Modal Global Reutilizable (controlado por public/js/core/modal.js) --}}
     <div
