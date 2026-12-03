@@ -11,9 +11,6 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ReglaPrioridadController;
 use App\Http\Controllers\HorarioAtencionController;
 use App\Http\Controllers\ServicioController;
-use App\Http\Controllers\ReglaPrioridadController;
-use App\Http\Controllers\HorarioAtencionController;
-use App\Http\Controllers\ServicioController;
 
 // Flujo Cliente Final (Registro automático + OTP SMS simulado)
 Route::get('/', [AuthClienteController::class, 'showLogin'])->name('cliente.login');
