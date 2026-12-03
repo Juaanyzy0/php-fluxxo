@@ -12,7 +12,7 @@
                         src="{{ $organizacion->logo_url }}"
                         alt="Logo de {{ $organizacion->nombre }}"
                         class="w-14 h-14 rounded-xl object-cover border border-gray-200 bg-[#F9FAFB] shrink-0"
-                        onerror="this.style.display='none'"
+                        data-hide-on-error="true"
                     >
                 @else
                     <div class="w-14 h-14 rounded-xl bg-[#7C3AED]/10 text-[#7C3AED] flex items-center justify-center font-bold text-xl shrink-0">
@@ -226,3 +226,7 @@
         </div>
     </div>
 @endsection
+
+@pushOnce('scripts', 'staff-admin-js')
+    <script src="{{ asset('js/modules/staff-admin.js') }}" defer></script>
+@endPushOnce
