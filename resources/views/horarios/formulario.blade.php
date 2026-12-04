@@ -17,7 +17,7 @@
             </ul>
         @endif
 
-        <form method="POST"
+        <form method="POST" data-formulario-horario
               action="{{ $horario->exists
                   ? route('horarios.update', [$servicio, $horario])
                   : route('horarios.store', $servicio) }}"
@@ -89,8 +89,9 @@
                 <button type="submit" class="rounded-lg bg-[#7C3AED] px-4 py-2 font-semibold text-white">
                     {{ $horario->exists ? 'Guardar cambios' : 'Crear horario' }}
                 </button>
-                <a href="{{ route('horarios.index', $servicio) }}" class="text-sm font-semibold text-gray-700">
-                    Cancelar
+                <a href="{{ route('horarios.index', $servicio) }}" data-cerrar-horario
+                   class="text-sm font-semibold text-gray-700">
+                   Cancelar
                 </a>
             </div>
         </form>

@@ -16,7 +16,7 @@
             </ul>
         @endif
 
-        <form method="POST"
+        <form method="POST" data-formulario-regla
               action="{{ $regla->exists
                   ? route('reglas-prioridad.update', $regla)
                   : route('reglas-prioridad.store') }}"
@@ -68,7 +68,8 @@
                     {{ $regla->exists ? 'Guardar cambios' : 'Crear regla' }}
                 </button>
 
-                <a href="{{ route('reglas-prioridad.index') }}" class="text-sm font-semibold text-gray-700">
+                <a href="{{ route('reglas-prioridad.index') }}" data-cerrar-regla
+                   class="text-sm font-semibold text-gray-700">
                     Cancelar
                 </a>
             </div>

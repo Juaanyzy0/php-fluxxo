@@ -8,7 +8,7 @@
             {{ $servicio->exists ? 'Editar servicio' : 'Nuevo servicio' }}
         </h1>
 
-        <form method="POST"
+        <form method="POST" data-servicio-formulario
               action="{{ $servicio->exists
                   ? route('servicios.update', $servicio)
                   : route('servicios.store') }}"
@@ -123,8 +123,9 @@
                 <button type="submit" class="rounded-lg bg-[#7C3AED] px-4 py-2 font-semibold text-white">
                     {{ $servicio->exists ? 'Guardar cambios' : 'Crear servicio' }}
                 </button>
-                <a href="{{ route('servicios.index') }}" class="text-sm font-semibold text-gray-700">
-                    Cancelar
+                <a href="{{ route('servicios.index') }}" data-servicio-cerrar
+                 class="text-sm font-semibold text-gray-700">
+                 Cancelar
                 </a>
             </div>
         </form>

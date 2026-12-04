@@ -50,6 +50,7 @@
                         <td class="p-3">
                             <div class="flex flex-wrap gap-3">
                                 <a href="{{ route('horarios.edit', [$servicio, $horario]) }}"
+                                   data-editar-horario aria-haspopup="dialog"
                                    class="font-semibold text-[#7C3AED]">Editar</a>
 
                                 <form method="POST"
@@ -72,4 +73,28 @@
             </tbody>
         </table>
     </div>
+    <dialog id="modal-editar-horario" aria-labelledby="titulo-editar-horario"
+            class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-2xl border border-gray-200 bg-white p-0 text-gray-900 shadow-2xl backdrop:bg-gray-900/55">
+        <div class="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-gray-200 bg-white px-5 py-4 sm:px-6">
+            <div>
+                <h2 id="titulo-editar-horario" class="text-xl font-bold">Editar horario</h2>
+                <p class="text-sm text-gray-600">{{ $servicio->nombre }}</p>
+            </div>
+
+        <button type="button" data-cerrar-horario aria-label="Cerrar edición"
+                class="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-xl text-gray-600 hover:bg-gray-100 disabled:opacity-60">
+            &times;
+        </button>
+    </div>
+
+        <div class="p-5 sm:p-6">
+           <p data-error-horario role="alert" tabindex="-1" hidden
+              class="mb-4 whitespace-pre-line rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"></p>
+           <div data-contenido-horario></div>
+        </div>
+    </dialog>
 @endsection
+
+@pushOnce('scripts', 'staff-admin-js')
+    <script src="{{ asset('js/modules/staff-admin.js') }}" defer></script>
+@endPushOnce
