@@ -12,8 +12,24 @@
                 <h1 class="text-2xl font-bold text-[#111827] tracking-tight">Centro de Monitoreo de Colas</h1>
                 <p class="text-sm text-gray-600 mt-0.5">Resumen de sedes, horarios activos, reglas de prioridad y estado de turnos.</p>
             </div>
-            <div class="text-xs font-medium text-gray-500 bg-white border border-gray-200 rounded-lg px-3.5 py-2 shadow-sm">
-                Horarios activos configurados: <span class="font-bold text-[#111827]">{{ $totalHorariosActivos }}</span>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div class="text-xs font-medium text-gray-500 bg-white border border-gray-200 rounded-lg px-3.5 py-2 shadow-sm">
+                    Horarios activos configurados: <span class="font-bold text-[#111827]">{{ $totalHorariosActivos }}</span>
+                </div>
+                <a
+                    href="{{ route('auditoria.index') }}"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-[#7C3AED] hover:bg-violet-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors"
+                >
+                    Auditoría &rarr;
+                </a>
+                <a
+                    href="{{ route('pantalla.publica') }}"
+                    target="_blank"
+                    rel="noopener"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-[#10B981]/40 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition-colors"
+                >
+                    Pantalla Pública &nearr;
+                </a>
             </div>
         </div>
 
@@ -135,6 +151,6 @@
     </div>
 @endsection
 
-@push('scripts')
+@pushOnce('scripts', 'staff-admin-js')
     <script src="{{ asset('js/modules/staff-admin.js') }}" defer></script>
-@endpush
+@endPushOnce

@@ -9,6 +9,7 @@
 
             <div class="p-6 sm:p-8">
                 <div class="mb-6 text-center">
+                    <x-logo class="w-10 h-10 mx-auto mb-3" />
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#7C3AED]/10 text-[#7C3AED] mb-3">
                         Verificación en Dos Pasos (Staff)
                     </span>

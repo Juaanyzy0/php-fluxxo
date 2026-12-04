@@ -123,6 +123,13 @@
         </div>
     </dialog>
 @endsection
+<<<<<<< HEAD
 @push('scripts')
     <script src="{{ asset('js/modules/servicios.js') }}" defer></script>
 @endpush
+=======
+
+@pushOnce('scripts', 'staff-admin-js')
+    <script src="{{ asset('js/modules/staff-admin.js') }}" defer></script>
+@endPushOnce
+>>>>>>> 9b3a9ab1c57343d3231c05c71d05a5ab49af46e9

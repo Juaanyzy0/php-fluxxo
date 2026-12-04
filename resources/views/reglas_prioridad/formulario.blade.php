@@ -20,6 +20,8 @@
               action="{{ $regla->exists
                   ? route('reglas-prioridad.update', $regla)
                   : route('reglas-prioridad.store') }}"
+              data-validate="true"
+              novalidate
               class="space-y-4">
             @csrf
 
@@ -27,37 +29,41 @@
                 @method('PUT')
             @endif
 
-            <div>
-                <label for="nombre" class="block font-semibold">Nombre</label>
+            <div data-field-group>
+                <label for="nombre" class="block font-semibold">Nombre del tipo de atención</label>
                 <input id="nombre" name="nombre" type="text" required maxlength="100"
+                       data-error-required="El nombre es obligatorio"
                        value="{{ old('nombre', $regla->nombre) }}"
                        class="mt-1 w-full rounded-lg border border-gray-300 p-2">
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
-                <div>
+                <div data-field-group>
                     <label for="nivel" class="block font-semibold">Nivel</label>
                     <input id="nivel" name="nivel" type="number" min="1" max="2147483647" required
+                           data-error-required="El nivel es obligatorio"
                            value="{{ old('nivel', $regla->nivel) }}"
                            class="mt-1 w-full rounded-lg border border-gray-300 p-2">
                 </div>
 
-                <div>
+                <div data-field-group>
                     <label for="peso_prioridad" class="block font-semibold">Peso de prioridad</label>
                     <input id="peso_prioridad" name="peso_prioridad" type="number" min="0"
+                           data-error-required="El peso de prioridad es obligatorio"
                            max="2147483647" required value="{{ old('peso_prioridad', $regla->peso_prioridad) }}"
                            class="mt-1 w-full rounded-lg border border-gray-300 p-2">
                 </div>
             </div>
 
-            <div>
-                <label for="criterio" class="block font-semibold">Criterio</label>
+            <div data-field-group>
+                <label for="criterio" class="block font-semibold">Criterio de aplicación</label>
                 <input id="criterio" name="criterio" type="text" required maxlength="150"
+                       data-error-required="El criterio es obligatorio"
                        value="{{ old('criterio', $regla->criterio) }}"
                        class="mt-1 w-full rounded-lg border border-gray-300 p-2">
             </div>
 
-            <div>
+            <div data-field-group>
                 <label for="descripcion" class="block font-semibold">Descripción (opcional)</label>
                 <textarea id="descripcion" name="descripcion" rows="3" maxlength="10000"
                           class="mt-1 w-full rounded-lg border border-gray-300 p-2">{{ old('descripcion', $regla->descripcion) }}</textarea>
@@ -76,3 +82,7 @@
         </form>
     </div>
 @endsection
+
+@pushOnce('scripts', 'staff-admin-js')
+    <script src="{{ asset('js/modules/staff-admin.js') }}" defer></script>
+@endPushOnce

@@ -9,9 +9,12 @@
 
             <div class="p-6 sm:p-8">
                 <div class="mb-6">
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#7C3AED]/10 text-[#7C3AED] mb-3">
-                        Acceso Personal &amp; Administración
-                    </span>
+                    <div class="flex items-center gap-3 mb-4">
+                        <x-logo class="w-9 h-9 shrink-0" />
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#7C3AED]/10 text-[#7C3AED]">
+                            Acceso Personal &amp; Administración
+                        </span>
+                    </div>
                     <h1 class="text-2xl font-bold text-[#111827] tracking-tight">Iniciar sesión como Staff</h1>
                     <p class="mt-1.5 text-sm text-gray-600">
                         Ingresa tus credenciales institucionales. Te enviaremos un código de seguridad de 6 dígitos a tu correo registrado.

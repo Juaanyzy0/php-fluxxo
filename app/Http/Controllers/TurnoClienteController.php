@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cliente;
 use App\Models\ConfirmacionAsistencia;
+use App\Models\HorarioAtencion;
 use App\Models\Notificacion;
 use App\Models\RegistroHistorico;
 use App\Models\ReglaPrioridad;
@@ -20,6 +21,35 @@ use Illuminate\Validation\Rule;
 class TurnoClienteController extends Controller
 {
     public function __construct(private readonly TurnoQueueService $queueService) {}
+
+    /**
+     * Devuelve en JSON las franjas horarias reales de hoy para un servicio con cupos y hora estimada.
+     */
+    public function horariosDisponibles(Servicio $servicio): JsonResponse
+    {
+        if ($servicio->estado !== 'activo') {
+            return response()->json([
+                'servicio_id' => $servicio->id,
+                'servicio_nombre' => $servicio->nombre,
+                'horarios' => [],
+                'mensaje' => 'El servicio seleccionado no se encuentra activo.',
+            ]);
+        }
+
+        $ahora = now();
+        $horarios = $this->queueService->construirHorariosDisponiblesHoy($servicio, $ahora);
+        $taquillasActivas = $this->queueService->contarTaquillasActivasSede($servicio->dependencia_id);
+
+        return response()->json([
+            'servicio_id' => $servicio->id,
+            'servicio_nombre' => $servicio->nombre,
+            'dia_actual' => ucfirst($this->queueService->diaSemanaActualNormalizado($ahora)),
+            'fecha_actual' => $ahora->toDateString(),
+            'hora_actual' => $ahora->format('h:i A'),
+            'taquillas_activas' => $taquillasActivas,
+            'horarios' => $horarios,
+        ]);
+    }
 
     /**
      * Solicita un nuevo turno remoto para el cliente autenticado.
@@ -42,21 +72,25 @@ class TurnoClienteController extends Controller
             'dependencia_id' => ['required', 'integer', 'exists:dependencias,id'],
             'servicio_id' => ['required', 'integer', 'exists:servicios,id'],
             'regla_prioridad_id' => ['nullable', 'integer', 'exists:reglas_prioridad,id'],
+            'horario_atencion_id' => ['required', 'integer', 'exists:horarios_atencion,id'],
         ], [
             'dependencia_id.required' => 'Debes seleccionar una sede.',
             'servicio_id.required' => 'Debes seleccionar un servicio.',
+            'horario_atencion_id.required' => 'Debes seleccionar una franja horaria disponible.',
+            'horario_atencion_id.exists' => 'La franja horaria seleccionada no existe.',
         ]);
 
         $servicio = Servicio::where('id', $validated['servicio_id'])
             ->where('dependencia_id', $validated['dependencia_id'])
             ->where('estado', 'activo')
+            ->whereHas('dependencia', fn ($q) => $q->where('estado', 'activa'))
             ->first();
 
         if (! $servicio) {
             return redirect()
                 ->route('dashboard')
                 ->withInput()
-                ->with('error', 'El servicio seleccionado no pertenece a la sede elegida o no está activo.');
+                ->with('error', 'El servicio seleccionado no pertenece a una sede activa o no está disponible.');
         }
 
         $regla = null;
@@ -70,7 +104,7 @@ class TurnoClienteController extends Controller
                 return redirect()
                     ->route('dashboard')
                     ->withInput()
-                    ->with('error', 'La regla de prioridad seleccionada no es válida para este servicio.');
+                    ->with('error', 'El tipo de atención seleccionado no es válido para este servicio.');
             }
         } else {
             /** @var ReglaPrioridad|null $regla */
@@ -83,25 +117,59 @@ class TurnoClienteController extends Controller
         $turnoCreado = null;
 
         try {
-            DB::transaction(function () use ($cliente, $servicio, $regla, &$turnoCreado): void {
+            DB::transaction(function () use ($cliente, $servicio, $regla, $validated, &$turnoCreado): void {
                 $clienteBloqueado = Cliente::where('id', $cliente->id)->lockForUpdate()->firstOrFail();
 
                 if ($clienteBloqueado->estado === 'penalizado' || $clienteBloqueado->puntaje_reputacion < TurnoQueueService::UMBRAL_PENALIZACION) {
                     throw new \DomainException("Tu cuenta está penalizada ({$clienteBloqueado->puntaje_reputacion}/100). Gestiona tu rehabilitación administrativa.");
                 }
 
+                $ahora = now();
+
                 $yaTieneActivo = Turno::where('cliente_id', $clienteBloqueado->id)
+                    ->whereDate('fecha_solicitud', $ahora->toDateString())
                     ->whereIn('estado', TurnoQueueService::ESTADOS_ACTIVOS)
                     ->lockForUpdate()
                     ->exists();
 
                 if ($yaTieneActivo) {
-                    throw new \DomainException('Ya tienes un turno activo en curso. Solo puedes tener 1 turno activo a la vez.');
+                    throw new \DomainException('Ya tienes un turno activo en curso hoy. Solo puedes tener 1 turno activo a la vez.');
+                }
+
+                $horario = HorarioAtencion::where('id', $validated['horario_atencion_id'])
+                    ->where('servicio_id', $servicio->id)
+                    ->where('estado', 'activo')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $horario) {
+                    throw new \DomainException('La franja horaria seleccionada no pertenece a este servicio o no está activa.');
+                }
+
+                $franjasHoy = $this->queueService->obtenerHorariosActivosHoy($servicio, $ahora);
+                if (! $franjasHoy->contains('id', $horario->id)) {
+                    throw new \DomainException('La franja horaria seleccionada no aplica para el día de hoy.');
+                }
+
+                if ($ahora->format('H:i:s') >= $horario->hora_fin) {
+                    throw new \DomainException('La franja horaria seleccionada ya cerró por la hora del día. Por favor elige otro horario.');
+                }
+
+                $turnosValidosHoy = Turno::where('servicio_id', $servicio->id)
+                    ->whereDate('fecha_solicitud', $ahora->toDateString())
+                    ->whereNotIn('estado', ['cancelado', 'ausente'])
+                    ->lockForUpdate()
+                    ->get(['id', 'fecha_solicitud']);
+
+                $ocupados = $this->queueService->contarTurnosOcupadosEnFranja($servicio, $horario, $franjasHoy, $ahora, $turnosValidosHoy);
+                $cuposDisponibles = max(0, (int) $horario->cupos_por_franja - $ocupados);
+
+                if ($cuposDisponibles <= 0) {
+                    throw new \DomainException('Los cupos para la franja horaria seleccionada ya se encuentran llenos. Elige otro horario disponible.');
                 }
 
                 $puntajePrioridad = $this->queueService->calcularPuntajePrioridad($regla);
                 $codigoTurno = $this->queueService->generarCodigoTurno($servicio);
-                $ahora = now();
 
                 $turno = Turno::create([
                     'servicio_id' => $servicio->id,
@@ -143,7 +211,7 @@ class TurnoClienteController extends Controller
                     'usuario_staff_id' => null,
                     'fecha' => $ahora,
                     'accion' => 'TURNO_RESERVADO',
-                    'descripcion' => "Turno remoto {$turno->codigo_turno} reservado por {$clienteBloqueado->nombre} (CC {$clienteBloqueado->cedula}) para {$servicio->nombre}.",
+                    'descripcion' => "Turno remoto {$turno->codigo_turno} reservado por {$clienteBloqueado->nombre} (CC {$clienteBloqueado->cedula}) para {$servicio->nombre} (franja {$horario->hora_inicio}-{$horario->hora_fin}).",
                     'resultado' => 'reservado',
                 ]);
 
@@ -344,6 +412,7 @@ class TurnoClienteController extends Controller
 
         $turnoActivo = Turno::with(['servicio.dependencia', 'taquilla', 'reglaPrioridad', 'confirmacionAsistencia'])
             ->where('cliente_id', $cliente->id)
+            ->whereDate('fecha_solicitud', today())
             ->whereIn('estado', TurnoQueueService::ESTADOS_ACTIVOS)
             ->latest('fecha_solicitud')
             ->first();
@@ -370,14 +439,6 @@ class TurnoClienteController extends Controller
             ->where('tipo', 'reajuste_cola')
             ->exists();
 
-        $esLlamadoOAtencion = in_array($turnoActivo->estado, ['llamado', 'en_atencion'], true);
-        $horaEstimadaAtencion = $esLlamadoOAtencion
-            ? '¡Ahora!'
-            : now()->addMinutes($metricas['tiempo_estimado_min'])->format('h:i A');
-        $horaSugeridaLlegada = $esLlamadoOAtencion
-            ? 'Acércate ahora'
-            : now()->addMinutes(max(0, $metricas['tiempo_estimado_min'] - 5))->format('h:i A');
-
         return response()->json([
             'activo' => true,
             'cliente' => [
@@ -399,8 +460,8 @@ class TurnoClienteController extends Controller
                 'qr_valor' => $turnoActivo->confirmacionAsistencia?->token_checkin ?: $turnoActivo->codigo_turno,
                 'posicion_cola' => $metricas['posicion'],
                 'tiempo_estimado_min' => $metricas['tiempo_estimado_min'],
-                'hora_estimada_atencion' => $horaEstimadaAtencion,
-                'hora_sugerida_llegada' => $horaSugeridaLlegada,
+                'hora_estimada_atencion' => $metricas['hora_estimada'],
+                'hora_sugerida_llegada' => $metricas['hora_llegada'],
                 'fue_desplazado' => $fueDesplazado,
                 'puede_checkin' => $turnoActivo->estado === 'reservado',
                 'puede_cancelar' => in_array($turnoActivo->estado, ['reservado', 'en_espera'], true),

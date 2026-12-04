@@ -22,6 +22,7 @@
         const tieneTurnoActivo = portal.dataset.hasActiveTurno === '1';
         const estadoInicial = portal.dataset.turnoEstado || '';
         const urlEstado = portal.dataset.pollUrl || '';
+        const horariosUrlTemplate = portal.dataset.horariosUrlTemplate || '';
         let ultimoSmsId = portal.dataset.lastSmsId ? String(portal.dataset.lastSmsId) : '';
 
         // -----------------------------------------------------------
@@ -141,8 +142,12 @@
 
             const btnContinuar = document.getElementById('btn-continuar-horario');
             const btnVolver = document.getElementById('btn-volver-paso-1');
-            const horarioInput = document.getElementById('reserva_horario_franja');
+            const btnConfirmarReserva = document.getElementById('btn-confirmar-reserva');
+            const horarioInput = document.getElementById('reserva_horario_atencion_id');
             const horariosGrid = document.getElementById('reserva-horarios-grid');
+            const horariosLoading = document.getElementById('reserva-horarios-loading');
+            const horariosVacio = document.getElementById('reserva-horarios-vacio');
+            const resumenHoraEstimada = document.getElementById('resumen-hora-estimada');
 
             const mostrarPaso = (numero) => {
                 if (numero === 1) {
@@ -251,44 +256,142 @@
                 criterioAyuda.textContent = selected?.dataset?.criterio || '';
             });
 
-            const renderizarHorariosPaso2 = (srv) => {
+            const renderizarHorariosDesdeApi = (horarios) => {
                 horariosGrid.innerHTML = '';
                 horarioInput.value = '';
                 window.FluxxoValidator?.clearFieldError(horarioInput);
 
-                (srv.horarios_hoy || []).forEach((franja, idx) => {
+                if (btnConfirmarReserva) btnConfirmarReserva.disabled = true;
+
+                if (!Array.isArray(horarios) || horarios.length === 0) {
+                    horariosVacio.textContent = 'No hay horarios disponibles para este servicio en lo que resta del día.';
+                    horariosVacio.classList.remove('hidden');
+                    if (resumenHoraEstimada) resumenHoraEstimada.textContent = 'Sin disponibilidad hoy';
+                    return;
+                }
+
+                let primeraDisponibleBtn = null;
+                let totalDisponibles = 0;
+
+                horarios.forEach((franja) => {
+                    const disponible = Boolean(franja.vigente) && Number(franja.cupos_disponibles) > 0;
+                    if (disponible) totalDisponibles += 1;
+
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.dataset.franjaId = franja.id;
-                    btn.className = 'horario-card text-left rounded-xl border border-gray-200 hover:border-[#10B981] bg-white p-3.5 transition-all';
+                    btn.dataset.horarioId = String(franja.id);
+                    btn.disabled = !disponible;
+                    btn.className = disponible
+                        ? 'horario-card text-left rounded-xl border border-gray-200 hover:border-[#10B981] bg-white p-3.5 transition-all'
+                        : 'horario-card text-left rounded-xl border border-gray-200 bg-gray-50 p-3.5 opacity-55 cursor-not-allowed';
 
-                    const titulo = document.createElement('p');
-                    titulo.className = 'text-sm font-bold text-[#111827]';
-                    titulo.textContent = franja.etiqueta;
+                    const topRow = document.createElement('div');
+                    topRow.className = 'flex items-center justify-between gap-2';
 
-                    const sub = document.createElement('p');
-                    sub.className = 'text-[11px] text-gray-500 mt-0.5';
-                    sub.textContent = franja.detalle;
+                    const rango = document.createElement('p');
+                    rango.className = 'text-sm font-bold text-[#111827]';
+                    rango.textContent = `${franja.hora_inicio_fmt} - ${franja.hora_fin_fmt}`;
+                    topRow.appendChild(rango);
 
-                    btn.append(titulo, sub);
+                    if (franja.es_especial) {
+                        const especialBadge = document.createElement('span');
+                        especialBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#7C3AED]/10 text-[#7C3AED] shrink-0';
+                        especialBadge.textContent = 'Especial';
+                        topRow.appendChild(especialBadge);
+                    }
 
-                    btn.addEventListener('click', () => {
-                        horariosGrid.querySelectorAll('.horario-card').forEach((card) => {
-                            card.classList.remove('border-[#10B981]', 'bg-emerald-50/60', 'ring-2', 'ring-[#10B981]/20');
-                            card.classList.add('border-gray-200', 'bg-white');
+                    const badgeRow = document.createElement('div');
+                    badgeRow.className = 'mt-1.5 flex flex-wrap items-center gap-1.5';
+
+                    const cuposBadge = document.createElement('span');
+                    if (!franja.vigente) {
+                        cuposBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gray-200 text-gray-600';
+                        cuposBadge.textContent = 'Franja cerrada';
+                    } else if (Number(franja.cupos_disponibles) <= 0) {
+                        cuposBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-[#EF4444]';
+                        cuposBadge.textContent = `0 disponibles de ${franja.cupos_por_franja}`;
+                    } else {
+                        cuposBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+                        cuposBadge.textContent = `${franja.cupos_disponibles} disponibles de ${franja.cupos_por_franja}`;
+                    }
+                    badgeRow.appendChild(cuposBadge);
+
+                    const etaP = document.createElement('p');
+                    etaP.className = 'text-[11px] text-gray-600 mt-1.5';
+                    etaP.textContent = disponible
+                        ? `Hora estimada: ${franja.hora_estimada}`
+                        : (!franja.vigente ? 'Horario vencido hoy' : 'Sin cupos disponibles');
+
+                    btn.append(topRow, badgeRow, etaP);
+
+                    if (disponible) {
+                        btn.addEventListener('click', () => {
+                            horariosGrid.querySelectorAll('.horario-card:not(:disabled)').forEach((card) => {
+                                card.classList.remove('border-[#10B981]', 'bg-emerald-50/60', 'ring-2', 'ring-[#10B981]/20');
+                                card.classList.add('border-gray-200', 'bg-white');
+                            });
+                            btn.classList.remove('border-gray-200', 'bg-white');
+                            btn.classList.add('border-[#10B981]', 'bg-emerald-50/60', 'ring-2', 'ring-[#10B981]/20');
+                            horarioInput.value = String(franja.id);
+                            if (resumenHoraEstimada) resumenHoraEstimada.textContent = franja.hora_estimada;
+                            if (btnConfirmarReserva) btnConfirmarReserva.disabled = false;
+                            window.FluxxoValidator?.clearFieldError(horarioInput);
                         });
-                        btn.classList.remove('border-gray-200', 'bg-white');
-                        btn.classList.add('border-[#10B981]', 'bg-emerald-50/60', 'ring-2', 'ring-[#10B981]/20');
-                        horarioInput.value = franja.etiqueta;
-                        window.FluxxoValidator?.clearFieldError(horarioInput);
-                    });
+
+                        if (!primeraDisponibleBtn) {
+                            primeraDisponibleBtn = btn;
+                        }
+                    }
 
                     horariosGrid.appendChild(btn);
-
-                    if (idx === 0) {
-                        btn.click();
-                    }
                 });
+
+                if (totalDisponibles === 0) {
+                    horariosVacio.textContent = 'No hay horarios disponibles para este servicio en lo que resta del día.';
+                    horariosVacio.classList.remove('hidden');
+                    if (resumenHoraEstimada) resumenHoraEstimada.textContent = 'Sin disponibilidad hoy';
+                    if (btnConfirmarReserva) btnConfirmarReserva.disabled = true;
+                } else {
+                    horariosVacio.classList.add('hidden');
+                    if (primeraDisponibleBtn) {
+                        primeraDisponibleBtn.click();
+                    }
+                }
+            };
+
+            const cargarHorariosPaso2 = async (servicioId) => {
+                horariosGrid.innerHTML = '';
+                horariosVacio.classList.add('hidden');
+                horariosLoading.classList.remove('hidden');
+                horarioInput.value = '';
+                if (btnConfirmarReserva) btnConfirmarReserva.disabled = true;
+                if (resumenHoraEstimada) resumenHoraEstimada.textContent = 'Calculando...';
+
+                const url = horariosUrlTemplate.replace('__SERVICIO_ID__', encodeURIComponent(String(servicioId)));
+
+                try {
+                    const res = await fetch(url, {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                    });
+
+                    if (!res.ok) {
+                        throw new Error('HTTP_ERROR');
+                    }
+
+                    const data = await res.json();
+                    horariosLoading.classList.add('hidden');
+                    renderizarHorariosDesdeApi(data.horarios || []);
+                } catch (_) {
+                    horariosLoading.classList.add('hidden');
+                    horariosVacio.textContent = 'No fue posible cargar los horarios disponibles. Intenta nuevamente.';
+                    horariosVacio.classList.remove('hidden');
+                    if (resumenHoraEstimada) resumenHoraEstimada.textContent = '—';
+                    if (btnConfirmarReserva) btnConfirmarReserva.disabled = true;
+                }
             };
 
             btnContinuar.addEventListener('click', () => {
@@ -307,10 +410,9 @@
                 document.getElementById('resumen-sede').textContent = sede?.nombre || '';
                 document.getElementById('resumen-servicio').textContent = srv?.nombre || '';
                 document.getElementById('resumen-tipo').textContent = tipoTexto;
-                document.getElementById('resumen-hora-estimada').textContent = srv?.hora_estimada_atencion || '';
 
-                renderizarHorariosPaso2(srv);
                 mostrarPaso(2);
+                cargarHorariosPaso2(srv.id);
             });
 
             btnVolver.addEventListener('click', () => mostrarPaso(1));

@@ -21,6 +21,8 @@
               action="{{ $horario->exists
                   ? route('horarios.update', [$servicio, $horario])
                   : route('horarios.store', $servicio) }}"
+              data-validate="true"
+              novalidate
               class="space-y-4">
             @csrf
             @if ($horario->exists)
@@ -29,7 +31,7 @@
 
             @php($tipo = (string) old('es_especial', (int) $horario->es_especial))
 
-            <div>
+            <div data-field-group>
                 <label for="es_especial" class="block font-semibold">Tipo de horario</label>
                 <select id="es_especial" name="es_especial"
                         aria-describedby="ayuda-tipo"
@@ -42,9 +44,10 @@
                 </p>
             </div>
 
-            <div>
+            <div data-field-group>
                 <label for="dia_semana" class="block font-semibold">Día de la semana</label>
                 <select id="dia_semana" name="dia_semana"
+                        data-error-required="Selecciona el día de la semana"
                         class="mt-1 w-full rounded-lg border border-gray-300 p-2">
                     <option value="">Selecciona un día</option>
                     @foreach ($dias as $dia)
@@ -55,32 +58,36 @@
                 </select>
             </div>
 
-            <div>
+            <div data-field-group>
                 <label for="fecha_especifica" class="block font-semibold">Fecha especial</label>
                 <input id="fecha_especifica" name="fecha_especifica" type="date"
+                       data-error-required="Selecciona la fecha especial"
                        value="{{ old('fecha_especifica', $horario->fecha_especifica?->format('Y-m-d')) }}"
                        class="mt-1 w-full rounded-lg border border-gray-300 p-2">
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
-                <div>
+                <div data-field-group>
                     <label for="hora_inicio" class="block font-semibold">Hora de inicio</label>
                     <input id="hora_inicio" name="hora_inicio" type="time" required
+                           data-error-required="Indica la hora de inicio"
                            value="{{ old('hora_inicio', substr($horario->hora_inicio ?? '', 0, 5)) }}"
                            class="mt-1 w-full rounded-lg border border-gray-300 p-2">
                 </div>
 
-                <div>
+                <div data-field-group>
                     <label for="hora_fin" class="block font-semibold">Hora de fin</label>
                     <input id="hora_fin" name="hora_fin" type="time" required
+                           data-error-required="Indica la hora de fin"
                            value="{{ old('hora_fin', substr($horario->hora_fin ?? '', 0, 5)) }}"
                            class="mt-1 w-full rounded-lg border border-gray-300 p-2">
                 </div>
             </div>
 
-            <div>
+            <div data-field-group>
                 <label for="cupos_por_franja" class="block font-semibold">Cupos máximos</label>
                 <input id="cupos_por_franja" name="cupos_por_franja" type="number" min="1" required
+                       data-error-required="Indica los cupos máximos por franja"
                        value="{{ old('cupos_por_franja', $horario->cupos_por_franja) }}"
                        class="mt-1 w-full rounded-lg border border-gray-300 p-2">
             </div>
@@ -97,3 +104,7 @@
         </form>
     </div>
 @endsection
+
+@pushOnce('scripts', 'staff-admin-js')
+    <script src="{{ asset('js/modules/staff-admin.js') }}" defer></script>
+@endPushOnce

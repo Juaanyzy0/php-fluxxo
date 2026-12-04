@@ -9,9 +9,12 @@
 
             <div class="p-6 sm:p-8">
                 <div class="mb-6">
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#10B981]/10 text-[#10B981] mb-3">
-                        Portal de Atención al Cliente
-                    </span>
+                    <div class="flex items-center gap-3 mb-4">
+                        <x-logo class="w-9 h-9 shrink-0" />
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#10B981]/10 text-[#10B981]">
+                            Portal de Atención al Cliente
+                        </span>
+                    </div>
                     <h1 class="text-2xl font-bold text-[#111827] tracking-tight">Solicita y gestiona tu turno</h1>
                     <p class="mt-1.5 text-sm text-gray-600">
                         Ingresa tus datos para recibir un código de verificación por SMS. Si es tu primera visita, crearemos tu perfil automáticamente.
@@ -80,12 +83,18 @@
                     </button>
                 </form>
 
-                <div class="mt-6 pt-5 border-t border-gray-100 text-center">
+                <div class="mt-6 pt-5 border-t border-gray-100 flex flex-col items-center gap-2.5 text-center">
                     <a
                         href="{{ route('staff.login') }}"
                         class="text-xs font-medium text-gray-500 hover:text-[#7C3AED] transition-colors"
                     >
                         ¿Eres personal de la institución? <span class="text-[#7C3AED] font-semibold underline underline-offset-2">Acceso Staff</span>
+                    </a>
+                    <a
+                        href="{{ route('pantalla.publica') }}"
+                        class="text-xs font-medium text-gray-500 hover:text-[#10B981] transition-colors"
+                    >
+                        Sala de espera: <span class="text-[#10B981] font-semibold underline underline-offset-2">Ver Pantalla Pública de Turnos</span>
                     </a>
                 </div>
             </div>
