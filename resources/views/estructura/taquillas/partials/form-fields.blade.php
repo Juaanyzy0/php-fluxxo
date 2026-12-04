@@ -14,16 +14,16 @@
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
     <div data-field-group>
         <label for="dependencia_id" class="block text-sm font-semibold text-[#111827] mb-1.5">
-            Dependencia / Sede <span class="text-red-500">*</span>
+            Sede <span class="text-red-500">*</span>
         </label>
         <select
             id="dependencia_id"
             name="dependencia_id"
             required
-            data-error-required="Debes seleccionar una dependencia"
+            data-error-required="Debes seleccionar una sede"
             class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-[#111827] focus:border-[#7C3AED] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/20 @error('dependencia_id') border-red-500 @enderror"
         >
-            <option value="">Selecciona una dependencia...</option>
+            <option value="">Selecciona una sede...</option>
             @foreach ($dependencias as $dep)
                 <option value="{{ $dep->id }}" @selected((string) $dependenciaSeleccionada === (string) $dep->id)>
                     {{ $dep->nombre }} ({{ $dep->codigo }})@if ($dep->estado !== 'activa') — Inactiva @endif
@@ -79,7 +79,7 @@
             placeholder="Ej: T-01"
             class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-mono uppercase text-[#111827] focus:border-[#7C3AED] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/20 @error('codigo') border-red-500 @enderror"
         >
-        <p class="text-xs text-gray-500 mt-1">Debe ser único dentro de la dependencia seleccionada.</p>
+        <p class="text-xs text-gray-500 mt-1">Debe ser único dentro de la sede seleccionada.</p>
         @error('codigo')
             <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
         @enderror

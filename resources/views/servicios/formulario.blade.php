@@ -12,6 +12,8 @@
               action="{{ $servicio->exists
                   ? route('servicios.update', $servicio)
                   : route('servicios.store') }}"
+              data-validate="true"
+              novalidate
               class="space-y-4">
             @csrf
 
@@ -19,9 +21,10 @@
                 @method('PUT')
             @endif
 
-            <div>
+            <div data-field-group>
                 <label for="dependencia_id" class="block text-sm font-semibold">Sede</label>
                 <select id="dependencia_id" name="dependencia_id" required
+                        data-error-required="Selecciona una sede"
                         class="mt-1 w-full rounded-lg border border-gray-300 p-2">
                     <option value="">Selecciona una sede</option>
                     @foreach ($sedes as $sede)
@@ -36,9 +39,10 @@
                 @enderror
             </div>
 
-            <div>
-                <label for="nombre" class="block text-sm font-semibold">Nombre</label>
+            <div data-field-group>
+                <label for="nombre" class="block text-sm font-semibold">Nombre del servicio</label>
                 <input id="nombre" name="nombre" type="text" required maxlength="150"
+                       data-error-required="El nombre del servicio es obligatorio"
                        value="{{ old('nombre', $servicio->nombre) }}"
                        class="mt-1 w-full rounded-lg border border-gray-300 p-2">
                 @error('nombre')
@@ -46,9 +50,10 @@
                 @enderror
             </div>
 
-            <div>
+            <div data-field-group>
                 <label for="prefijo_turno" class="block text-sm font-semibold">Prefijo de turno</label>
                 <input id="prefijo_turno" name="prefijo_turno" type="text" required maxlength="10"
+                       data-error-required="El prefijo de turno es obligatorio"
                        value="{{ old('prefijo_turno', $servicio->prefijo_turno) }}"
                        class="mt-1 w-full rounded-lg border border-gray-300 p-2">
                 @error('prefijo_turno')
@@ -56,9 +61,10 @@
                 @enderror
             </div>
 
-            <div>
+            <div data-field-group>
                 <label for="duracion_min" class="block text-sm font-semibold">Duración en minutos</label>
                 <input id="duracion_min" name="duracion_min" type="number" required min="1"
+                       data-error-required="Indica la duración en minutos"
                        value="{{ old('duracion_min', $servicio->duracion_min) }}"
                        class="mt-1 w-full rounded-lg border border-gray-300 p-2">
                 @error('duracion_min')
@@ -66,9 +72,10 @@
                 @enderror
             </div>
 
-            <div>
+            <div data-field-group>
                 <label for="holgura_min" class="block text-sm font-semibold">Holgura en minutos</label>
                 <input id="holgura_min" name="holgura_min" type="number" required min="0"
+                       data-error-required="Indica la holgura en minutos"
                        value="{{ old('holgura_min', $servicio->holgura_min) }}"
                        class="mt-1 w-full rounded-lg border border-gray-300 p-2">
                 @error('holgura_min')
@@ -84,7 +91,7 @@
     @endphp
 
     <fieldset class="space-y-2 rounded-lg border border-gray-200 p-4">
-        <legend class="px-1 text-sm font-semibold">Reglas de prioridad</legend>
+        <legend class="px-1 text-sm font-semibold">Tipos de atención habilitados</legend>
 
         <input type="hidden" name="actualizar_reglas" value="1">
 

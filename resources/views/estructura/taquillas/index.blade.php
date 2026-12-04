@@ -5,13 +5,13 @@
 @section('content')
     @php
         $badgeClases = [
-            'disponible' => 'bg-[#108981]/10 text-[#108981]',
+            'disponible' => 'bg-[#10B981]/10 text-[#10B981]',
             'ocupada' => 'bg-[#7C3AED]/10 text-[#7C3AED]',
             'pausada' => 'bg-amber-100 text-amber-800',
             'inactiva' => 'bg-red-100 text-red-700',
         ];
         $puntoClases = [
-            'disponible' => 'bg-[#108981]',
+            'disponible' => 'bg-[#10B981]',
             'ocupada' => 'bg-[#7C3AED]',
             'pausada' => 'bg-amber-500',
             'inactiva' => 'bg-red-500',
@@ -46,7 +46,7 @@
                 </a>
                 <a
                     href="{{ route('estructura.taquillas.create') }}"
-                    class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#108981] hover:bg-[#0d726b] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
+                    class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#10B981] hover:bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
                 >
                     + Nueva Taquilla
                 </a>
@@ -61,7 +61,7 @@
             </div>
             <div class="bg-white border border-gray-200 rounded-xl shadow-sm p-4">
                 <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Disponibles</p>
-                <p class="mt-2 text-2xl font-bold text-[#108981]">{{ $resumen['disponibles'] }}</p>
+                <p class="mt-2 text-2xl font-bold text-[#10B981]">{{ $resumen['disponibles'] }}</p>
             </div>
             <div class="bg-white border border-gray-200 rounded-xl shadow-sm p-4">
                 <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Ocupadas</p>
@@ -99,7 +99,7 @@
                         name="dependencia_id"
                         class="w-full sm:w-auto rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#7C3AED] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/20"
                     >
-                        <option value="">Todas las dependencias</option>
+                        <option value="">Todas las sedes</option>
                         @foreach ($dependencias as $dep)
                             <option value="{{ $dep->id }}" @selected((string) $filtroDependencia === (string) $dep->id)>
                                 {{ $dep->nombre }}
@@ -140,7 +140,7 @@
                         <tr>
                             <th class="px-6 py-3.5 text-left">Código</th>
                             <th class="px-6 py-3.5 text-left">Nombre</th>
-                            <th class="px-6 py-3.5 text-left">Dependencia</th>
+                            <th class="px-6 py-3.5 text-left">Sede</th>
                             <th class="px-6 py-3.5 text-left">Operador Responsable</th>
                             <th class="px-6 py-3.5 text-left">Estado Actual</th>
                             <th class="px-6 py-3.5 text-right">Acciones</th>
@@ -221,7 +221,7 @@
                                             </select>
                                             <button
                                                 type="submit"
-                                                class="inline-flex items-center rounded-lg bg-[#108981]/10 hover:bg-[#108981]/20 border border-[#108981]/30 px-2.5 py-1.5 text-xs font-semibold text-[#108981] transition-colors"
+                                                class="inline-flex items-center rounded-lg bg-[#10B981]/10 hover:bg-[#10B981]/20 border border-[#10B981]/30 px-2.5 py-1.5 text-xs font-semibold text-[#10B981] transition-colors"
                                             >
                                                 Cambiar
                                             </button>

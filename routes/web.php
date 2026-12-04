@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AuthClienteController;
 use App\Http\Controllers\AuthStaffController;
 use App\Http\Controllers\DashboardController;
@@ -8,12 +9,17 @@ use App\Http\Controllers\Estructura\OrganizacionController;
 use App\Http\Controllers\Estructura\TaquillaController;
 use App\Http\Controllers\Estructura\UsuarioStaffController;
 use App\Http\Controllers\OperadorTurnoController;
+use App\Http\Controllers\PantallaPublicaController;
 use App\Http\Controllers\RehabilitacionClienteController;
 use App\Http\Controllers\TurnoClienteController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ReglaPrioridadController;
 use App\Http\Controllers\HorarioAtencionController;
 use App\Http\Controllers\ServicioController;
+
+// Pantalla Pública de Turnos en Tiempo Real (Sin login — TV / Recepción)
+Route::get('/pantalla', [PantallaPublicaController::class, 'index'])->name('pantalla.publica');
+Route::get('/pantalla/estado', [PantallaPublicaController::class, 'estado'])->name('pantalla.estado');
 
 // Flujo Cliente Final (Registro automático + OTP SMS simulado)
 Route::get('/', [AuthClienteController::class, 'showLogin'])->name('cliente.login');
@@ -95,9 +101,10 @@ Route::middleware('role:Operador,Moderador,Administrador')->group(function (): v
     Route::get('/operador/cola/estado', [OperadorTurnoController::class, 'estadoCola'])->name('operador.cola.estado');
 });
 
-// Módulo 3: Rehabilitación de Clientes Penalizados (Moderador y Administrador)
+// Módulo 3: Rehabilitación de Clientes Penalizados y Auditoría (Moderador y Administrador)
 Route::middleware('role:Moderador,Administrador')->group(function (): void {
     Route::post('/staff/clientes/{cliente}/rehabilitar', [RehabilitacionClienteController::class, 'rehabilitar'])->name('staff.clientes.rehabilitar');
+    Route::get('/auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
 });
 
 // Módulo 2.3: Estructura Organizacional (Solo Administrador)

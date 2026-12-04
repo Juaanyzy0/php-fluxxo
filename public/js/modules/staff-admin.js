@@ -287,10 +287,128 @@
         });
     }
 
+    function initConfirmacionEstadoSede() {
+        document.querySelectorAll('.form-estado-dependencia').forEach((form) => {
+            if (form.dataset.estadoBound === '1') return;
+            form.dataset.estadoBound = '1';
+
+            form.addEventListener('submit', (e) => {
+                if (!window.FluxxoModal) return;
+                e.preventDefault();
+
+                const nombre = form.dataset.sedeNombre || 'esta sede';
+                const accion = form.dataset.sedeAccion || 'inactivar';
+                const esInactivar = accion === 'inactivar';
+
+                const titulo = esInactivar ? 'Confirmar inactivación de sede' : 'Confirmar activación de sede';
+                const mensaje = esInactivar
+                    ? `¿Deseas inactivar "${nombre}"? Sus taquillas pasarán a estado inactivo y quedarán sin operador asignado.`
+                    : `¿Deseas activar nuevamente "${nombre}"? Sus taquillas permanecerán inactivas hasta que las habilites manualmente.`;
+
+                window.FluxxoModal.confirm(
+                    titulo,
+                    mensaje,
+                    () => form.submit(),
+                    esInactivar ? 'warning' : 'success',
+                    esInactivar ? 'Sí, inactivar' : 'Sí, activar'
+                );
+            });
+        });
+    }
+
+    function initConfirmacionEstadoStaff() {
+        document.querySelectorAll('.form-estado-staff').forEach((form) => {
+            if (form.dataset.estadoStaffBound === '1') return;
+            form.dataset.estadoStaffBound = '1';
+
+            form.addEventListener('submit', (e) => {
+                if (!window.FluxxoModal) return;
+                e.preventDefault();
+
+                const nombre = form.dataset.staffNombre || 'este integrante';
+                const estadoDestino = form.dataset.staffEstado || 'inactivo';
+
+                let titulo = 'Confirmar cambio de estado';
+                let mensaje = `¿Deseas cambiar el estado de "${nombre}" a ${estadoDestino}?`;
+                let tipo = 'warning';
+                let okText = 'Confirmar';
+
+                if (estadoDestino === 'activo') {
+                    titulo = 'Confirmar activación de personal';
+                    mensaje = `¿Deseas activar nuevamente a "${nombre}"? Podrá iniciar sesión en el sistema según su rol asignado.`;
+                    tipo = 'success';
+                    okText = 'Sí, activar';
+                } else if (estadoDestino === 'bloqueado') {
+                    titulo = 'Confirmar bloqueo de personal';
+                    mensaje = `¿Deseas bloquear a "${nombre}"? No podrá iniciar sesión y se liberarán sus taquillas no ocupadas.`;
+                    tipo = 'error';
+                    okText = 'Sí, bloquear';
+                } else {
+                    titulo = 'Confirmar inactivación de personal';
+                    mensaje = `¿Deseas inactivar a "${nombre}"? No podrá iniciar sesión y se liberarán sus taquillas no ocupadas.`;
+                    tipo = 'warning';
+                    okText = 'Sí, inactivar';
+                }
+
+                window.FluxxoModal.confirm(
+                    titulo,
+                    mensaje,
+                    () => form.submit(),
+                    tipo,
+                    okText
+                );
+            });
+        });
+    }
+
+    function initHorarioTipoToggle() {
+        const tipoSelect = document.getElementById('es_especial');
+        const diaSelect = document.getElementById('dia_semana');
+        const fechaInput = document.getElementById('fecha_especifica');
+
+        if (!tipoSelect || !diaSelect || !fechaInput || tipoSelect.dataset.horarioTipoBound === '1') {
+            return;
+        }
+        tipoSelect.dataset.horarioTipoBound = '1';
+
+        const grupoDia = diaSelect.closest('[data-field-group]') || diaSelect.parentElement;
+        const grupoFecha = fechaInput.closest('[data-field-group]') || fechaInput.parentElement;
+
+        const sincronizarCampos = () => {
+            const esEspecial = tipoSelect.value === '1';
+
+            diaSelect.disabled = esEspecial;
+            if (esEspecial) {
+                diaSelect.removeAttribute('required');
+                window.FluxxoValidator?.clearFieldError(diaSelect);
+                grupoDia?.classList.add('opacity-60');
+            } else {
+                diaSelect.setAttribute('required', 'required');
+                grupoDia?.classList.remove('opacity-60');
+            }
+
+            fechaInput.disabled = !esEspecial;
+            if (esEspecial) {
+                fechaInput.setAttribute('required', 'required');
+                grupoFecha?.classList.remove('opacity-60');
+            } else {
+                fechaInput.removeAttribute('required');
+                window.FluxxoValidator?.clearFieldError(fechaInput);
+                grupoFecha?.classList.add('opacity-60');
+            }
+        };
+
+        sincronizarCampos();
+        tipoSelect.addEventListener('change', sincronizarCampos);
+    }
+
     function initStaffAdmin() {
         initAdminSidebar();
         initRehabilitacionForms();
         initConfirmDeleteForms();
+        initConfirmacionEstadoSede();
+        initConfirmacionEstadoStaff();
+        initHorarioTipoToggle();
         initSafeImageFallbacks();
     }
 

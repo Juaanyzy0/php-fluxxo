@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Panel Administrador — FLUXXO')
 
@@ -55,6 +55,18 @@ $accesosRapidos = [
 'desc' => 'Niveles, pesos y criterios de ordenamiento en cola.',
 'url' => route('reglas-prioridad.index'),
 'cta' => 'Gestionar reglas',
+],
+[
+'titulo' => 'Auditoría y Notificaciones',
+'desc' => 'Bitácora histórica de turnos, staff y avisos enviados.',
+'url' => route('auditoria.index'),
+'cta' => 'Ver auditoría',
+],
+[
+'titulo' => 'Pantalla Pública (TV)',
+'desc' => 'Cartelera en vivo de llamados, atención y sala de espera.',
+'url' => route('pantalla.publica'),
+'cta' => 'Abrir pantalla',
 ],
 ];
 @endphp

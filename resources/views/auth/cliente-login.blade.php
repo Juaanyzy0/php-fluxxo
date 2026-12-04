@@ -83,12 +83,18 @@
                     </button>
                 </form>
 
-                <div class="mt-6 pt-5 border-t border-gray-100 text-center">
+                <div class="mt-6 pt-5 border-t border-gray-100 flex flex-col items-center gap-2.5 text-center">
                     <a
                         href="{{ route('staff.login') }}"
                         class="text-xs font-medium text-gray-500 hover:text-[#7C3AED] transition-colors"
                     >
                         ¿Eres personal de la institución? <span class="text-[#7C3AED] font-semibold underline underline-offset-2">Acceso Staff</span>
+                    </a>
+                    <a
+                        href="{{ route('pantalla.publica') }}"
+                        class="text-xs font-medium text-gray-500 hover:text-[#10B981] transition-colors"
+                    >
+                        Sala de espera: <span class="text-[#10B981] font-semibold underline underline-offset-2">Ver Pantalla Pública de Turnos</span>
                     </a>
                 </div>
             </div>

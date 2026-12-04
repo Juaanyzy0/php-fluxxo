@@ -12,7 +12,7 @@
                 </span>
                 <h1 class="text-2xl font-bold text-[#111827] tracking-tight">Registrar Taquilla de Atención</h1>
                 <p class="text-sm text-gray-600 mt-0.5">
-                    Configura un nuevo módulo de atención para una dependencia de <span class="font-semibold text-[#111827]">{{ $organizacion->nombre }}</span>.
+                    Configura un nuevo módulo de atención para una sede de <span class="font-semibold text-[#111827]">{{ $organizacion->nombre }}</span>.
                 </p>
             </div>
 
@@ -55,7 +55,7 @@
                 <div class="border-b border-gray-100 pb-4 mb-6">
                     <h2 class="text-base font-semibold text-[#111827]">Datos de la Taquilla</h2>
                     <p class="text-xs text-gray-500 mt-0.5">
-                        Selecciona la dependencia, asigna opcionalmente un operador y define el estado inicial.
+                        Selecciona la sede, asigna opcionalmente un operador y define el estado inicial.
                     </p>
                 </div>
 
@@ -79,7 +79,7 @@
                         </a>
                         <button
                             type="submit"
-                            class="inline-flex items-center justify-center rounded-xl bg-[#108981] hover:bg-[#0d726b] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
+                            class="inline-flex items-center justify-center rounded-xl bg-[#10B981] hover:bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
                         >
                             Guardar taquilla
                         </button>

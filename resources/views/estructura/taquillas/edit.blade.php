@@ -5,7 +5,7 @@
 @section('content')
     @php
         $badgeClases = [
-            'disponible' => 'bg-[#108981]/10 text-[#108981]',
+            'disponible' => 'bg-[#10B981]/10 text-[#10B981]',
             'ocupada' => 'bg-[#7C3AED]/10 text-[#7C3AED]',
             'pausada' => 'bg-amber-100 text-amber-800',
             'inactiva' => 'bg-red-100 text-red-700',
@@ -32,7 +32,7 @@
                     <span class="text-base font-mono font-semibold text-[#7C3AED]">({{ $taquilla->codigo }})</span>
                 </h1>
                 <p class="text-sm text-gray-600 mt-0.5">
-                    Modifica los datos, la dependencia, el operador responsable o el estado de esta taquilla.
+                    Modifica los datos, la sede, el operador responsable o el estado de esta taquilla.
                 </p>
             </div>
 
@@ -61,7 +61,7 @@
 
                 <dl class="space-y-3 text-sm">
                     <div class="rounded-xl bg-[#F9FAFB] border border-gray-200 px-4 py-3">
-                        <dt class="text-xs font-semibold uppercase tracking-wider text-gray-500">Dependencia Actual</dt>
+                        <dt class="text-xs font-semibold uppercase tracking-wider text-gray-500">Sede Actual</dt>
                         <dd class="mt-1 font-semibold text-[#111827]">
                             {{ $taquilla->dependencia?->nombre ?? '—' }}
                         </dd>
@@ -121,7 +121,7 @@
                         </a>
                         <button
                             type="submit"
-                            class="inline-flex items-center justify-center rounded-xl bg-[#108981] hover:bg-[#0d726b] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
+                            class="inline-flex items-center justify-center rounded-xl bg-[#10B981] hover:bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
                         >
                             Guardar cambios
                         </button>

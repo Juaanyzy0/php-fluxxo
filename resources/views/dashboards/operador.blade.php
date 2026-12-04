@@ -73,6 +73,15 @@
                         Validar QR / Token
                     </button>
 
+                    <a
+                        href="{{ route('pantalla.publica', $taquilla->dependencia_id ? ['sede_id' => $taquilla->dependencia_id] : []) }}"
+                        target="_blank"
+                        rel="noopener"
+                        class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-300 bg-[#F9FAFB] hover:bg-gray-100 px-4 py-2.5 text-sm font-semibold text-[#111827] transition-colors"
+                    >
+                        Pantalla TV &nearr;
+                    </a>
+
                     <form
                         id="form-liberar-taquilla"
                         method="POST"
